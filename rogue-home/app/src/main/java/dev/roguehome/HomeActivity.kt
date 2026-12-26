@@ -146,8 +146,7 @@ class HomeActivity : Activity() {
     }
 
     private fun showPins() {
-        val chosen = store.pins ?: SUGGESTED_PINS.filter { packageManager.getLaunchIntentForPackage(it) != null }
-        val apps = chosen.mapNotNull { app(it) }.take(Store.MAX_PINS)
+        val apps = pinned(store).mapNotNull { app(it) }
         ui.pins.forEachIndexed { i, v ->
             val a = apps.getOrNull(i)
             v.visibility = if (a == null) View.GONE else View.VISIBLE
@@ -188,7 +187,5 @@ class HomeActivity : Activity() {
 
     companion object {
         private const val SPEECH = 1
-        private val MUSIC = listOf("com.spotify.music", "com.google.android.apps.youtube.music", "com.apple.android.music", "com.amazon.mp3", "com.pandora.android")
-        private val SUGGESTED_PINS = listOf("com.google.android.apps.maps", "com.waze") + MUSIC
     }
 }

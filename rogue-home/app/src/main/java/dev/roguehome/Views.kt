@@ -143,7 +143,7 @@ class SongView(context: Context) : Tile(context) {
         val pad = 28 * u
         val inner = w - 2 * pad
         if (s == null) {
-            c.fit(if (allowed) "Music" else "Show the song here", pad, h / 2, inner, 54 * u, 38 * u, Type.heavy, palette.ink)
+            c.fit(if (allowed) "Music" else "Show songs here", pad, h / 2, inner, 54 * u, 32 * u, Type.heavy, palette.ink)
             c.fit(if (allowed) "Tap to open your player" else "Tap to allow, once", pad, h / 2 + 48 * u, inner, 30 * u, 26 * u, Type.medium, palette.soft)
             return
         }

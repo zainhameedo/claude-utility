@@ -30,7 +30,13 @@ class AppsActivity : Activity() {
         }
     }
 
-    private fun pinned() = store.pins.orEmpty()
+    private fun pinned() = pinned(store)
+
+    // Opened while parked, it shouldn't still be up once the car is moving.
+    private val close = Runnable { finish() }
+    private fun restartTimer() { window.decorView.removeCallbacks(close); window.decorView.postDelayed(close, 30_000) }
+    override fun onUserInteraction() { super.onUserInteraction(); restartTimer() }
+    override fun onPause() { window.decorView.removeCallbacks(close); super.onPause() }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -59,7 +65,7 @@ class AppsActivity : Activity() {
         })
     }
 
-    override fun onResume() { super.onResume(); apps = installedApps(); adapter.notifyDataSetChanged() }
+    override fun onResume() { super.onResume(); apps = installedApps(); adapter.notifyDataSetChanged(); restartTimer() }
 
     private fun togglePin(a: App) {
         val now = pinned()

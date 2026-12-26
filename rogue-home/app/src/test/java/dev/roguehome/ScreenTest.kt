@@ -94,6 +94,20 @@ class ScreenTest {
         assertEquals(listOf(Trip(1, 2)), s.trips)
     }
 
+    @Test fun firstPinKeepsTheDefaultsAndUninstalledAppsLeave() {
+        val pm = shadowOf(app.packageManager)
+        fun install(pkg: String) {
+            val c = android.content.ComponentName(pkg, "$pkg.Main")
+            pm.addActivityIfNotPresent(c)
+            pm.addIntentFilterForActivity(c, android.content.IntentFilter(android.content.Intent.ACTION_MAIN).apply { addCategory(android.content.Intent.CATEGORY_LAUNCHER) })
+        }
+        install("com.google.android.apps.maps"); install("com.spotify.music")
+        val s = Store(app)
+        assertEquals(listOf("com.google.android.apps.maps", "com.spotify.music"), app.pinned(s))
+        s.pins = app.pinned(s) + "gone.app"
+        assertEquals(listOf("com.google.android.apps.maps", "com.spotify.music"), app.pinned(s))
+    }
+
     @Test fun doubleTapIsOneTrip() {
         val s = Store(app); s.logTrip(1, 1_000_000_000); s.logTrip(1, 1_000_060_000)
         assertEquals(1, s.trips.size)

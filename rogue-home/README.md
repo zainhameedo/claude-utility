@@ -8,7 +8,7 @@ It looks like highway signs because those are designed to be read in a glance.
 - **Small signs** are your other saved places.
 - **Say where** takes a spoken destination or the name of a saved place.
 - **Music** shows and controls whatever is playing.
-- **While moving**, the app drawer, settings and pinned video apps are locked. This needs location access and a GPS signal, and only covers this home screen, not apps that are already open.
+- **While moving**, the app drawer, settings and pinned video apps are locked, and a drawer left open closes itself after 30 seconds. This needs location access and a GPS signal, and only covers this home screen, not apps that are already open.
 - **After sunset** it goes dark.
 
 The app has no internet permission. Your places and trips stay on the device, except that the destination you tap is handed to Maps or Waze. Voice uses whatever speech app the device has.

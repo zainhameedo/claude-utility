@@ -29,6 +29,13 @@ fun Context.app(pkg: String): App? = try {
     if (packageManager.getLaunchIntentForPackage(pkg) == null) null else toApp(packageManager.getApplicationInfo(pkg, 0))
 } catch (e: PackageManager.NameNotFoundException) { null }
 
+val MUSIC = listOf("com.spotify.music", "com.google.android.apps.youtube.music", "com.apple.android.music", "com.amazon.mp3", "com.pandora.android")
+
+/** What the user pinned, or a sensible set until they pin something. Uninstalled apps give up their slot. */
+fun Context.pinned(store: Store): List<String> =
+    (store.pins ?: (listOf("com.google.android.apps.maps", "com.waze") + MUSIC))
+        .filter { packageManager.getLaunchIntentForPackage(it) != null }.take(Store.MAX_PINS)
+
 private val VIDEO = setOf("com.google.android.youtube", "com.netflix.mediaclient", "com.amazon.avod.thirdpartyclient",
     "com.disney.disneyplus", "com.hulu.plus", "com.zhiliaoapp.musically", "tv.twitch.android.app")
 
