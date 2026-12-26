@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Squeezed: what happened when supply got cut off</title>
+<style>
+:root{--page:#f9f9f9;--card:#fff;--ink:#191919;--dim:#666;--grid:#e7e7e7;--axis:#c2c2c2;--a:#257de0;--b:#f47230;--ghost:#c2c2c2;--band:#efefef}
+@media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--dim:#9c9c9c;--grid:#303030;--axis:#474747;--a:#338ced;--b:#e76624;--ghost:#5a5a5a;--band:#262626}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:36px 16px 60px}h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:23px;line-height:1.25;margin:52px 0 8px;text-wrap:balance}p{margin:0 0 14px;max-width:66ch}.dim,small{color:var(--dim)}small{font-size:14px;display:block;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;margin:16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:26px 0}.stats b{display:block;white-space:nowrap;font-size:34px;line-height:1.1;font-weight:650}.stats span{font-size:15px;color:var(--dim);line-height:1.35;display:block;margin-top:4px}
+@media(max-width:600px){.stats{grid-template-columns:1fr;gap:14px}.stats div{display:grid;grid-template-columns:152px 1fr;align-items:center}.stats span{margin:0}}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--dim);font-size:13px}svg text.ink{fill:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim);margin-bottom:6px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot{cursor:pointer}.dot:focus{outline:none}.dot:focus-visible circle.v,.dot:hover circle.v{stroke:var(--ink);stroke-width:2.5}
+select{font:inherit;font-size:16px;width:100%;padding:9px;border-radius:7px;border:1px solid var(--axis);background:var(--card);color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px;max-width:230px;display:none;z-index:9}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:190px}th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:inherit}th[aria-sort] button{text-decoration:underline}
+a{color:inherit}li{margin-bottom:8px;max-width:66ch}
+#livetab td:first-child,#livetab th:first-child{min-width:110px}#livetab th{white-space:normal}</style></head><body><main>
+<h1>Holding most of the supply doesn't tell you how bad the squeeze will be</h1>
+<p>Chokepoint maps show who controls what. This page records what happened to prices in <span id="n"></span> cases since 1973 when a big supplier was banned, bombed, frozen or struck.</p>
+<div class="stats" id="stats"></div>
+
+<h2>Supplier's share against the price spike</h2>
+<p>If share were destiny, the dots would climb to the right. Tap one to see its history.</p>
+<div class="card"><div class="key"><span><i style="background:var(--a)"></i>People cut it off (policy, war, strike)</span><span><i style="background:var(--b)"></i>Crop, mine or power supply failed</span></div><div id="scatter"></div>
+<small id="scnote"></small></div>
+
+<div class="card"><label for="pick"><small>Pick an episode</small></label><select id="pick"></select><p id="desc" style="margin:14px 0 4px"></p><div id="path"></div>
+<small>Real price, where 1 is the average of the 12 months before. The shaded area is within 25% of that. The vertical line is the month it started.</small></div>
+
+<h2>The live case: Hormuz</h2>
+<p id="livetext"></p>
+<div class="card"><div class="key"><span><i style="background:var(--b)"></i>Oil since the Hormuz closure</span><span><i style="background:var(--ghost)"></i>Nine earlier oil shocks</span></div><div id="oil"></div>
+<small>Real crude price, where 1 is the average of the 12 months before. Month 0 for Hormuz is March 2026, the first full month after the 28 February closure.</small></div>
+<div class="card scroll"><table id="livetab"></table></div>
+<p>Urea is the odd one. It nearly doubled, then was back near its starting price by June, with the strait still mostly shut. European gas went the other way and kept climbing into the autumn. The same closure produced both.</p>
+
+<h2>The case this can't settle yet: China's minor metals</h2>
+<p>Gallium, germanium, antimony and tungsten have no open monthly price series, so they are not in the count above. Annual US prices from the USGS show all four still rising in 2025, two of them past triple their 2022 level.</p>
+<div class="card scroll"><table><thead><tr><th>Metal</th><th>2022</th><th>2025 (est.)</th><th>Change</th></tr></thead><tbody>
+<tr><td>Antimony, $ per pound</td><td>6.18</td><td>25</td><td>4.0×</td></tr><tr><td>Germanium metal, $ per kg</td><td>1,294</td><td>4,100</td><td>3.2×</td></tr>
+<tr><td>Tungsten concentrate, $ per unit</td><td>275</td><td>380</td><td>1.4×</td></tr><tr><td>Gallium, $ per kg (US import value)</td><td>432</td><td>580</td><td>1.3×</td></tr></tbody></table></div>
+<p>China made 99% of the world's primary gallium in 2024, yet gallium rose least of the four. <small>Nominal prices. Source: <a href="https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf">USGS Mineral Commodity Summaries 2026</a>.</small></p>
+
+<h2>Every episode</h2>
+<div class="card scroll"><table id="tab"></table></div>
+
+<h2>How it was done, and where it's weak</h2>
+<ul>
+<li><b>Spike</b> is the highest real monthly price in the 24 months after the event, divided by the average of the 12 months before. <b>Months to normal</b> is when the price was next within 25% of that average.</li>
+<li>An event after the 20th of a month is counted from the next month. This matters because bans often follow a price rise: soybeans had already spiked when the US banned exports on 27 June 1973.</li>
+<li><b>Unusualness</b> guards against a trap: any price looks spiky if you take its maximum over two years. It compares each episode with the same measurement started in every other month of that price's history. 50 is an ordinary month and 95 beats 95% of them.</li>
+<li>The list was hand-picked, using events with a clear start date and a World Bank price. Famous events are easier to remember, which probably overstates spikes. Peru's 1972 anchovy collapse is missing because the price series starts too late.</li>
+<li id="indep"></li>
+<li>Price isn't harm. A stable price can hide rationing, drained stockpiles or factories that shut. It also can't separate the squeeze from whatever else was happening, such as the 2008 and 2021 booms.</li>
+<li>A supplier's share is of world exports for farm goods and world production for oil, gas, cocoa and metals. World share can mislead where markets are regional, as with Russian gas in Europe. Three shares use a 2018 figure because I couldn't find the right year in an open source. They are marked with *.</li>
+<li>The share result rules out a strong link, not a modest one.</li>
+</ul>
+<small>Prices: World Bank Pink Sheet, 2 December 2026, deflated by US CPI (FRED). Shares: USDA PSD, Our World in Data (Energy Institute, FAO, USGS, BGS), USGS. Event dates were coded by hand; the link on each row is background reading. Hormuz status: <a href="https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints">EIA</a>.</small>
+</main><div id="tip"></div>
+<script>
+const D=/*DATA*/null, $=i=>document.getElementById(i), E=D.episodes, S=D.stats, X=v=>v.toFixed(v<9.95?1:0)+'×', nat=e=>e.kind=='nature', col=e=>nat(e)?'var(--b)':'var(--a)';
+const months=n=>n==0?'never left':n<24?n+' mo':(n/12).toFixed(n<120?1:0)+' yr', yr=e=>e.date.slice(0,4);
+$('n').textContent=S.n;
+$('stats').innerHTML=[[S.never+' of '+S.n,'never rose more than 25% above the old price in two years'],[S.back12+' of '+S.n,'were at or near the old price within a year, counting those that never left it'],[S.rho_peak.toFixed(2),"rank correlation between supplier's share and the spike, where 0 is none and 1 is perfect"]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+$('scnote').textContent=`Correlation ${S.rho_peak.toFixed(2)}, 95% interval ${S.rho_peak_ci[0]} to ${S.rho_peak_ci[1]}. The scale is logarithmic, so equal steps are equal multiples.`;
+$('indep').textContent=`These are ${S.n} prices but only ${S.shocks} separate shocks, since nine come from 2022 alone. The interval accounts for that by resampling whole shocks.`;
+const tip=$('tip');function show(ev,h){tip.innerHTML=h;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,ev.clientX+12))+'px';tip.style.top=Math.max(6,ev.clientY-tip.offsetHeight-12)+'px'}const hide=()=>tip.style.display='none';
+let cur='gas22';
+const W=()=>Math.max(300,Math.min(830,$('scatter').clientWidth||800));
+function scatter(){const w=W(),h=w<500?360:400,l=38,b=42,r=10,t=12,x=v=>l+v/100*(w-l-r),y=v=>h-b-(Math.log(v)-Math.log(.8))/(Math.log(6)-Math.log(.8))*(h-b-t);let g='';
+for(const v of[1,1.5,2,3,5])g+=`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v==1?'axis':'grid'})"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}×</text>`;
+for(const v of[0,25,50,75,100])g+=`<text x="${x(v)}" y="${h-b+20}" text-anchor="${v==100?'end':'middle'}">${v}%</text>`;
+g+=`<text x="${(l+w)/2}" y="${h-4}" text-anchor="middle">Supplier's share of world exports or production</text>`;
+const lab={oil73:['Arab embargo',1],coffee75:['Black Frost',1,14],plat14:['Platinum strike',-1,12],maize80:['US grain embargo',-1,-8],cocoa23:['Cocoa 2023',1],gas22:['Europe gas',-1],soy73:['US soybean ban',-1,17]};
+for(const e of[...E].sort((a,b)=>(a.id==cur)-(b.id==cur))){const on=e.id==cur;g+=`<g class="dot" tabindex="0" role="button" aria-label="${e.title}, ${yr(e)}: ${X(e.peak)}" data-i="${e.id}"><circle cx="${x(e.share)}" cy="${y(e.peak)}" r="15" fill="transparent"/><circle class="v" cx="${x(e.share)}" cy="${y(e.peak)}" r="${on?8:5.5}" fill="${col(e)}" stroke="${on?'var(--ink)':'var(--card)'}" stroke-width="2"/></g>`;
+const q=lab[e.id];if(q)g+=`<text pointer-events="none" x="${x(e.share)+(q[1]>0?11:-11)}" y="${y(e.peak)+4+(q[2]||0)}" text-anchor="${q[1]>0?'start':'end'}">${q[0]}</text>`}
+$('scatter').innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Scatter of supplier share against price spike">${g}</svg>`;
+document.querySelectorAll('.dot').forEach(d=>{const e=E.find(a=>a.id==d.dataset.i);d.onclick=()=>{pick(e.id);hide()};d.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pick(e.id)}};d.onpointermove=v=>show(v,`<b>${e.title}</b>, ${yr(e)}<br>${e.share.toFixed(0)}% share, ${X(e.peak)} spike`);d.onpointerleave=hide})}
+function lines(el,L,x0,x1,label){const w=W(),h=w<500?260:290,l=38,r=12,t=14,b=38,m=Math.max(1.6,...L.flatMap(q=>q.path.filter((v,i)=>v!=null&&i+q.offset>=x0&&i+q.offset<=x1)))*1.06,x=v=>l+(v-x0)/(x1-x0)*(w-l-r),y=v=>h-b-v/m*(h-b-t),st=m>4?2:m>2.2?1:.5;let g=`<rect x="${l}" width="${w-l-r}" y="${y(1.25)}" height="${y(.75)-y(1.25)}" fill="var(--band)"/>`;
+for(let v=0;v<m;v+=st)g+=`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}×</text>`;
+for(let v=Math.ceil(x0/12)*12;v<=x1;v+=12)g+=`<text x="${x(v)}" y="${h-b+18}" text-anchor="middle">${v}</text>`;
+g+=`<text x="${(l+w)/2}" y="${h-3}" text-anchor="middle">Months from the start</text><line x1="${x(0)}" x2="${x(0)}" y1="${t}" y2="${h-b}" stroke="var(--dim)"/>`;
+for(const q of L){let d='',pen='M';q.path.forEach((v,i)=>{const k=i+q.offset;if(k<x0||k>x1)return;if(v==null){pen='M';return}d+=pen+x(k).toFixed(1)+' '+y(v).toFixed(1);pen='L'});g+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w||2}" stroke-linejoin="round"/>`}
+g+=`<line id="${el}c" y1="${t}" y2="${h-b}" stroke="var(--ink)" stroke-dasharray="3 3" visibility="hidden"/><rect class="hit" x="${l}" y="${t}" width="${w-l-r}" height="${h-b-t}" fill="transparent"/>`;
+$(el).innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${g}</svg>`;const s=$(el).firstChild,hit=s.querySelector('.hit'),c=$(el+'c');
+hit.onpointermove=ev=>{const bx=s.getBoundingClientRect(),k=Math.max(x0,Math.min(x1,Math.round(x0+((ev.clientX-bx.left)*w/bx.width-l)/(w-l-r)*(x1-x0))));c.setAttribute('x1',x(k));c.setAttribute('x2',x(k));c.setAttribute('visibility','visible');const rows=L.map(q=>[q.name,q.path[k-q.offset]]).filter(a=>a[1]!=null).sort((a,b)=>b[1]-a[1]);show(ev,`<b>Month ${k}</b><br>`+rows.map(a=>`${a[0]}: ${a[1].toFixed(2)}×`).join('<br>'))};hit.onpointerleave=()=>{hide();c.setAttribute('visibility','hidden')}}
+function pick(i){cur=i;$('pick').value=i;const e=E.find(a=>a.id==i);
+const end=e.status=='never'?'It never rose more than 25% above the old price in two years.':e.status=='back'?`It was back within 25% of the old price after ${e.back<24?e.back+' month'+(e.back==1?'':'s'):(e.back/12).toFixed(e.back<120?1:0)+' years'}.`:'It has not come back yet.';
+$('desc').innerHTML=`${e.share_who} had ${e.share.toFixed(0)}%${e.proxy?'*':''} of world ${e.share_kind}. The real price peaked at <b>${X(e.peak)}</b> its old level${e.peak_month?' in month '+e.peak_month:' in the first month'}. ${end} Unusualness: ${e.pctile} out of 100. <a href="${e.source}">Background</a>`;
+scatter();lines('path',[{path:e.path,offset:e.offset,c:col(e),name:e.series,w:2.5}],-24,60,e.title+' price path')}
+$('pick').innerHTML=E.map(e=>`<option value="${e.id}">${yr(e)}: ${e.title}</option>`).join('');$('pick').onchange=v=>pick(v.target.value);
+const O=D.live[0],past=E.filter(e=>D.oil_ids.includes(e.id)),nm=-O.offset,now=O.path.length-1+O.offset,mx=a=>Math.max(...a.path.slice(nm)),nowv=O.path.at(-1),higher=past.filter(e=>e.path[now-e.offset]>nowv);
+$('livetext').textContent=`The strait has been mostly shut since 28 February 2026. Oil peaked at ${mx(O).toFixed(2)}× its old real price and was at ${nowv.toFixed(2)}× in November. At the same point, ${higher.length} of the ${past.length} earlier oil shocks were higher: ${higher.map(e=>yr(e)).join(', ').replace(/, ([^,]*)$/,' and $1')}.`;
+$('livetab').innerHTML='<thead><tr><th>Price since the closure</th><th>Peak so far</th><th>November 2026</th></tr></thead><tbody>'+D.live.map(q=>`<tr><td>${q.series.replace('Crude oil, average','Crude oil').replace('Liquefied natural gas, Japan','LNG, Japan').replace(/^DAP$/,'DAP (phosphate fertilizer)')}</td><td>${mx(q).toFixed(2)}×</td><td>${q.path.at(-1).toFixed(2)}×</td></tr>`).join('')+'</tbody>';
+const C=[['Episode',e=>e.date],['Share',e=>e.share],['Spike',e=>e.peak],['Unusualness',e=>e.pctile],['Months to normal',e=>e.back],['After 2 years',e=>e.m24]];let so=2,dir=-1;
+function table(){$('tab').innerHTML='<thead><tr>'+C.map((c,i)=>`<th${i==so?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-c="${i}">${c[0]}</button></th>`).join('')+'</tr></thead><tbody>'+[...E].sort((a,b)=>{const p=C[so][1](a),q=C[so][1](b);return dir*(p<q?-1:p>q?1:0)}).map(e=>`<tr><td><a href="${e.source}">${e.title}</a> <span class="dim">${yr(e)}</span></td><td>${e.share.toFixed(0)}%${e.proxy?'*':''}</td><td>${e.peak.toFixed(2)}×</td><td>${e.pctile}</td><td>${months(e.back)}</td><td>${e.m24.toFixed(2)}×</td></tr>`).join('')+'</tbody>';
+$('tab').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;dir=c==so?-dir:c?-1:1;so=c;table()})}
+function draw(){pick(cur);lines('oil',[...past.map(e=>({path:e.path,offset:e.offset,c:'var(--ghost)',name:yr(e),w:1.5})),{path:O.path,offset:O.offset,c:'var(--b)',name:'Hormuz',w:3}],-12,24,'Oil after Hormuz against earlier oil shocks')}
+draw();table();let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!=lw){lw=innerWidth;draw()}});
+</script></body></html>
