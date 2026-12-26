@@ -9,6 +9,62 @@ export const C = {
   yellow: '#e0b62f', steel: '#a5adb2', blue: '#3d6f96', water: '#5aa0b8', fuel: '#a8743a', rubber: '#2f3337'
 };
 
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const smooth = v => (v = clamp(v), v * v * (3 - 2 * v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+// A box whose edges are cut back and shaded as if rounded, so it catches light like real plate or molding.
+export function softBox(w, h, d) {
+  const m = Math.min(w, h, d); if (m < .09) return new THREE.BoxGeometry(w, h, d);
+  const r = Math.min(m * .24, .55), H = [w / 2, h / 2, d / 2], P = [], N = [];
+  const at = (s, ax) => H.map((q, i) => s[i] * (i === ax ? q : q - r)), nm = (s, ax) => [0, 1, 2].map(i => i === ax ? s[i] : 0);
+  const tri = (...v) => { const [a, b, c] = v.map(q => at(...q)), u = b.map((q, i) => q - a[i]), t = c.map((q, i) => q - a[i]);
+    const o = (u[1] * t[2] - u[2] * t[1]) * a[0] + (u[2] * t[0] - u[0] * t[2]) * a[1] + (u[0] * t[1] - u[1] * t[0]) * a[2]; for (const q of o < 0 ? [v[0], v[2], v[1]] : v) { P.push(...at(...q)); N.push(...nm(...q)); } };
+  const quad = (a, b, c, e) => { tri(a, b, c); tri(a, c, e); }, S = [-1, 1];
+  for (let ax = 0; ax < 3; ax++) { const i = (ax + 1) % 3, j = (ax + 2) % 3, mk = (a, b, c) => { const v = [0, 0, 0]; v[ax] = a; v[i] = b; v[j] = c; return v; };
+    for (const a of S) quad([mk(a, -1, -1), ax], [mk(a, 1, -1), ax], [mk(a, 1, 1), ax], [mk(a, -1, 1), ax]);
+    for (const b of S) for (const c of S) quad([mk(-1, b, c), i], [mk(1, b, c), i], [mk(1, b, c), j], [mk(-1, b, c), j]); }
+  for (const a of S) for (const b of S) for (const c of S) tri([[a, b, c], 0], [[a, b, c], 1], [[a, b, c], 2]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+}
+export const bevel = depth => { const b = Math.min(Math.abs(depth) * .2, .22); return { depth: depth - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b * .8, bevelOffset: -b * .8, bevelSegments: 2, curveSegments: 10 }; };
+// Curved surface from a grid of points, smoothly shaded.
+export function sheet(nu, nv, f) {
+  const p = [], ix = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) p.push(...f(i / nu, j / nv));
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; ix.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+/* A body drawn through cross-sections [x, centre height, half width, half height, squareness].
+   patch() returns any part of its skin: from x0 to x1, and from angle a0 to a1 in degrees
+   (0 = starboard, 90 = top, 180 = port, 270 = belly). */
+export function shell(st) {
+  st = [...st].sort((a, b) => a[0] - b[0]);
+  const at = x => { let i = 0; while (i < st.length - 2 && x > st[i + 1][0]) i++; const a = st[i], b = st[i + 1], p = st[i - 1] || a, n = st[i + 2] || b, h = b[0] - a[0], t = clamp((x - a[0]) / h), t2 = t * t, t3 = t2 * t;
+    return [1, 2, 3, 4].map(k => { const d0 = i ? (b[k] - p[k]) / (b[0] - p[0]) * h : b[k] - a[k], d1 = i < st.length - 2 ? (n[k] - a[k]) / (n[0] - a[0]) * h : b[k] - a[k]; return Math.max(k > 1 ? .004 : -99, (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * d0 + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * d1); }); };
+  const L = st.at(-1)[0] - st[0][0];
+  return (x0 = st[0][0], x1 = st.at(-1)[0], a0 = 0, a1 = 360, grow = 0) => sheet(Math.max(3, Math.ceil((x1 - x0) / L * 44)), Math.max(4, Math.ceil((a1 - a0) / 10)), (u, v) => {
+    const x = x0 + (x1 - x0) * u, [y, w, h, n] = at(x), a = (a0 + (a1 - a0) * v) * Math.PI / 180, c = Math.cos(a), q = Math.sin(a), e = 2 / n;
+    return [x, y + Math.sign(q) * Math.abs(q) ** e * (h + grow), Math.sign(c) * Math.abs(c) ** e * (w + grow)];
+  });
+}
+export const HAWK = shell([[5.32, 1.22, .04, .04, 2], [5.2, 1.24, .34, .3, 2], [4.8, 1.33, .72, .58, 2.2], [4.2, 1.52, .98, .84, 2.5], [3.5, 1.72, 1.1, 1.04, 3], [1, 1.75, 1.16, 1.04, 3.6], [-1.6, 1.78, 1.12, 1, 3.4], [-2.8, 1.9, .86, .82, 2.8], [-4.2, 2.08, .5, .52, 2.4], [-7, 2.22, .36, .38, 2.2], [-9.8, 2.32, .24, .28, 2]]);
+export const PYLON = shell([[2, 2.7, .06, .05, 2], [1.5, 2.85, .5, .3, 2.4], [.4, 3, .62, .6, 2.6], [-1.2, 2.95, .58, .5, 2.6], [-3.4, 2.65, .2, .16, 2]]);
+export const NACELLE = shell([[.95, 3.02, .24, .24, 2], [.8, 3.02, .33, .33, 2], [.1, 3.02, .42, .42, 2.3], [-1, 3.02, .4, .4, 2.3], [-1.9, 3, .24, .26, 2]]);
+export const BOAT = shell([[5.7, 1.1, .05, .1, 2], [5, .95, .5, .75, 1.7], [3.6, .85, 1.02, 1.05, 1.7], [0, .8, 1.25, 1.15, 1.8], [-5.2, .8, 1.2, 1.05, 1.9]]);
+// inflatable collar along one side of a boat, meeting at the bow
+export const collar = (s, r, y) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-5.4, 0, 1.38], [-2, 0, 1.42], [1.5, .03, 1.38], [3.6, .14, 1.12], [5, .3, .55], [5.6, .38, 0]].map(q => new THREE.Vector3(q[0], q[1] + y, q[2] * s))), 40, r, 12, false);
+// Pipes, doors, lockers and lights for a plain wall. The wall runs along x at the given z, facing s.
+export function fittings(b, x0, x1, y0, y1, z, s, seed = 1) {
+  const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, o = z + s * .12, n = Math.round((x1 - x0) / 3.2);
+  for (let i = 0; i < n; i++) { const x = x0 + (i + .25 + R() * .5) * (x1 - x0) / n, k = R();
+    if (k < .22) { b.box(.95, 1.95, .14, x, y0 + 1.05, o, '#808c96').box(1.3, .1, .5, x, y0 + 2.2, o + s * .2, C.dark).box(.1, .3, .1, x + .3, y0 + 1, o + s * .1, C.black); }
+    else if (k < .5) { const h = y0 + (y1 - y0) * (.6 + R() * .4); b.tube([x, y0, o], [x, h, o], .1, C.light, 8).tube([x + .35, y0, o], [x + .35, h - .6, o], .07, C.light, 8); }
+    else if (k < .7) b.box(1 + R(), .9 + R() * .6, .5, x, y0 + .7, o + s * .12, R() < .5 ? C.light : '#7a868f');
+    else if (k < .85) { b.box(1.3, 1, .12, x, (y0 + y1) / 2 + .3, o, C.dark); for (let j = 0; j < 4; j++) b.box(1.3, .1, .22, x, (y0 + y1) / 2 - .05 + j * .24, o, C.light); }
+    else for (const q of [-.24, .24]) { b.tube([x + q, y0, o + s * .1], [x + q, y1, o + s * .1], .04, C.light, 5); if (q > 0) for (let y = y0 + .3; y < y1; y += .4) b.tube([x - .24, y, o + s * .1], [x + .24, y, o + s * .1], .03, C.light, 4); } }
+  b.tube([x0 + .4, y1 - .35, o], [x1 - .4, y1 - .35, o], .08, C.light, 8);
+  for (let x = x0 + 2; x < x1; x += 7) b.sph(.16, x, y1 - .7, o + s * .1, C.white, 1, 1, 1, 8);
+}
+
 export class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; }
   geo(g, color) {
@@ -20,7 +76,7 @@ export class Builder {
     return this;
   }
   box(w, h, d, x = 0, y = 0, z = 0, color = C.haze, r) {
-    const g = new THREE.BoxGeometry(w, h, d);
+    const g = softBox(w, h, d);
     if (r) g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]);
     return this.geo(g.translate(x, y, z), color);
   }
@@ -49,12 +105,12 @@ export class Builder {
   // side profile in (x, y), given thickness from z0 to z1
   side(pts, z0, z1, color = C.haze) {
     const s = new THREE.Shape(pts.map(q => new THREE.Vector2(...q)));
-    return this.geo(new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), color);
+    return this.geo(new THREE.ExtrudeGeometry(s, bevel(z1 - z0)).translate(0, 0, z0), color);
   }
   // front profile in (z, y), extruded from x0 to x1
   front(pts, x0, x1, color = C.haze) {
     const s = new THREE.Shape(pts.map(q => new THREE.Vector2(-q[0], q[1])));
-    return this.geo(new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x0, 0, 0), color);
+    return this.geo(new THREE.ExtrudeGeometry(s, bevel(x1 - x0)).rotateY(Math.PI / 2).translate(x0, 0, 0), color);
   }
   quad(a, b, c, d, color) {
     const g = new THREE.BufferGeometry();
@@ -71,9 +127,6 @@ export class Builder {
   }
 }
 
-export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const smooth = v => (v = clamp(v), v * v * (3 - 2 * v));
-export const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- hull form ---------- */
 const HB = 25, DR = 11, MD = 5.4, FD = 18.5, BD = 24, AD = 18.3;
@@ -96,18 +149,17 @@ function half(x, y) {
 // A length of hull between two stations: both sides, a top, a bottom and the end bulkheads.
 function loft(b, x0, x1, y0, y1, o = {}) {
   const nx = o.nx || 12, ys = [], f = typeof x1 === 'function' ? x1 : () => x1, end = y => f(y);
-  for (let i = 0; i <= 10; i++) ys.push(lerp(y0, y1, i / 10));
+  for (let i = 0; i <= 14; i++) ys.push(lerp(y0, y1, i / 14));
   if (y0 < 0 && y1 > .6) ys.push(.6);
   if (y0 < 0) ys.push(y0 + .4, y0 + 1.6);
   ys.sort((a, c) => a - c);
   const X = (i, y) => { let t = i / nx; if (o.bow) t = 1 - (1 - t) ** 2.2; return lerp(x0, end(y), t); };
   const pt = (i, y, s) => { const x = X(i, y); return [x, y, s * half(Math.min(x, stem(y)), y)]; };
+  const paint = y => y < .6 ? (y > -.6 ? C.black : C.red) : C.haze, bands = [];
+  for (let j = 0; j < ys.length - 1; j++) { const c = paint((ys[j] + ys[j + 1]) / 2), l = bands.at(-1); if (l && l.c === c) l.y.push(ys[j + 1]); else bands.push({ c, y: [ys[j], ys[j + 1]] }); }
+  for (const { c, y } of bands) for (const s of [-1, 1]) b.geo(sheet(nx, y.length - 1, (u, v) => pt(Math.round(u * nx), y[Math.round(v * (y.length - 1))], s)), c);
   for (let j = 0; j < ys.length - 1; j++) {
-    const a = ys[j], c = ys[j + 1], col = (a + c) / 2 < .6 ? ((a + c) / 2 > -.6 ? C.black : C.red) : C.haze;
-    for (let i = 0; i < nx; i++) {
-      b.quad(pt(i, a, 1), pt(i + 1, a, 1), pt(i + 1, c, 1), pt(i, c, 1), col);
-      b.quad(pt(i, a, -1), pt(i, c, -1), pt(i + 1, c, -1), pt(i + 1, a, -1), col);
-    }
+    const a = ys[j], c = ys[j + 1], col = paint((a + c) / 2);
     b.quad(pt(0, a, -1), pt(0, a, 1), pt(0, c, 1), pt(0, c, -1), col);
     if (!o.bow) b.quad(pt(nx, a, 1), pt(nx, a, -1), pt(nx, c, -1), pt(nx, c, 1), o.lit || col);
   }
@@ -146,11 +198,12 @@ export function maker() {
 }
 // A 1.8 m person standing at the origin, facing +x.
 export function person(b, shirt, legs = '#2c3a4d', hat = shirt, x = 0, y = 0, z = 0, sit = false) {
-  const skin = '#b98d6c';
-  if (sit) for (const q of [-.1, .1]) b.box(.5, .16, .15, x + .2, y + .5, z + q, legs).box(.14, .45, .14, x + .42, y + .24, z + q, legs);
-  else for (const q of [-.1, .1]) b.box(.17, .84, .15, x, y + .42, z + q, legs);
+  const skin = '#b98d6c', limb = (p, q, r, c) => b.tube(p, q, r, c, 8).sph(r, ...q, c, 1, 1, 1, 8);
   const k = sit ? -.28 : 0;
-  b.box(.24, .6, .42, x, y + 1.13 + k, z, shirt); for (const q of [-.27, .27]) b.box(.13, .58, .12, x, y + 1.12 + k, z + q, shirt);
+  for (const q of [-.1, .1]) if (sit) { limb([x, y + .5, z + q], [x + .42, y + .5, z + q], .085, legs); limb([x + .42, y + .5, z + q], [x + .44, y + .08, z + q], .07, legs); }
+  else { limb([x, y + .86, z + q], [x + .02, y + .08, z + q], .085, legs); b.sph(.09, x + .05, y + .05, z + q, C.black, 1.5, .6, .9, 8); }
+  b.sph(.2, x, y + 1.2 + k, z, shirt, .78, 1.65, 1.05, 12); b.sph(.17, x, y + .92 + k, z, legs, .85, .8, 1.05, 10);
+  for (const q of [-1, 1]) { limb([x, y + 1.38 + k, z + q * .2], [x + .04, y + 1.1 + k, z + q * .27], .06, shirt); limb([x + .04, y + 1.1 + k, z + q * .27], [x + .2, y + .95 + k, z + q * .22], .05, shirt); b.sph(.05, x + .23, y + .94 + k, z + q * .22, skin, 1, 1, 1, 6); }
   b.sph(.12, x, y + 1.56 + k, z, skin, 1, 1.15, 1, 10).sph(.14, x - .01, y + 1.64 + k, z, hat, 1, .8, 1, 10);
 }
 
@@ -164,19 +217,19 @@ export function buildShip() {
       loft(b, a, c, -DR, MD, { nx: 4 });
       for (const s of [-1, 1]) b.box(c - a - 3, .5, .7, (a + c) / 2, -8.9, s * 24.5, C.red, [s * .7, 0, 0]);
     }, { shell: true }));
-  P('hull', 'bowlow', 'Lower bow', [0, 0, 0], b => loft(b, 76, stem, -DR, MD, { nx: 22, bow: true }), { shell: true });
+  P('hull', 'bowlow', 'Lower bow', [0, 0, 0], b => loft(b, 76, stem, -DR, MD, { nx: 40, bow: true }), { shell: true });
   P('hull', 'bulb', 'Bulbous bow', [115, -6.2, 0], b => b.sph(3.6, 0, 0, 0, C.red, 1.9, 1.05, .95, 24), { shell: true });
   P('hull', 'bowup', 'Forecastle block', [0, 0, 0], b => {
-    loft(b, 83, stem, MD, BD, { nx: 22, bow: true });
+    loft(b, 83, stem, MD, BD, { nx: 40, bow: true });
     const pts = []; for (let i = 0; i <= 16; i++) { const x = lerp(84, 119, 1 - (1 - i / 16) ** 2); pts.push([x, BD, half(x, BD) - .25]); }
     rail(b, pts); rail(b, pts.map(q => [q[0], q[1], -q[2]]));
   }, { shell: true });
   P('hull', 'sternlow', 'Lower stern', [0, 0, 0], b => {
-    loft(b, -119.5, -60, -DR, MD, { nx: 18 });
+    loft(b, -119.5, -60, -DR, MD, { nx: 34 });
     for (const s of [-1, 1]) b.side([[-94, -10.8], [-94, -3], [-111, -3], [-109, -7.6]], s * 8 - .6, s * 8 + .6, C.red);
   }, { shell: true });
   P('hull', 'sternup', 'Stern block', [0, 0, 0], b => {
-    loft(b, -119.5, y => -72 + 9 * (y - MD) / (AD - MD), MD, AD, { nx: 14, lit: C.light });
+    loft(b, -119.5, y => -72 + 9 * (y - MD) / (AD - MD), MD, AD, { nx: 26, lit: C.light });
     for (const s of [-1, 1]) rail(b, [[-119, AD, s * 22], [-90, AD, s * 24.3], [-65, AD, s * 24.7]]);
     rail(b, [[-119, AD, -22], [-119, AD, 22]]);
   }, { shell: true });
@@ -244,8 +297,7 @@ export function buildShip() {
   [[14, 14, 1], [-2, 14, 1], [-40, 14, 1], [18, -14, -1]].forEach(([x, z, s], i) => {
     P('mission', 'cradle', `Boat cradle ${i + 1}`, [x, MD + .25, z], b => { for (const k of [-3, 0, 3]) b.box(.35, 1.1, 2.6, k, .55, 0, C.yellow); for (const q of [-1, 1]) b.box(8, .25, .3, 0, .12, q, C.dark); });
     P('mission', 'rhib', `11 m rigid inflatable boat ${i + 1}`, [x, MD + 1.7, z], b => {
-      b.side([[-5.2, 0], [4, 0], [5.6, 1], [-5.2, 1]], -.9, .9, C.dark);
-      for (const q of [-1, 1]) b.cyl(.36, .36, 8.6, -.9, 1, q * 1.3, C.rubber, 'x').tube([3.4, 1, q * 1.3], [5.7, 1.35, 0], .34, C.rubber, 10);
+      b.geo(BOAT(undefined, undefined, 180, 360), C.dark).box(8, .1, 2, -1, .95, 0, C.haze); for (const q of [-1, 1]) b.geo(collar(q, .36, 1.05), C.rubber); b.sph(.37, 5.58, 1.43, 0, C.rubber);
       b.box(1.6, 1.3, 1.2, -.4, 1.7, 0, C.haze).box(.1, .7, 1.2, .5, 2.5, 0, C.glass); for (const k of [-1.9, -2.9]) for (const q of [-.5, .5]) b.box(.7, .8, .5, k, 1.4, q, C.black);
       for (const q of [-.9, .9]) b.tube([-3.9, 1, q], [-3.9, 3.4, q * .8], .07, C.light); b.tube([-3.9, 3.4, -.72], [-3.9, 3.4, .72], .07, C.light);
     }, { op: pose('Launch boat', 'Recover boat', 8, (k, t, d) => {
@@ -279,12 +331,12 @@ export function buildShip() {
   }, { op: pose('Raise net', 'Lower net', 1.5, (k, t, d) => d.r.x = -s * smooth(k) * 1.25) });
 
   /* Forward house and hangar */
-  P('fwd', 'fblock', 'Hangar level, port wall', [62, 22.4, -17.5], b => { b.box(42, 7.8, 3, 0, 0, 0, C.haze); for (let k = -3; k < 4; k++) b.box(1.6, 2.6, .2, k * 5.6, -1, -1.55, k % 2 ? C.dark : C.light); }, { shell: true });
-  P('fwd', 'fblock', 'Hangar level, starboard wall', [62, 22.4, 17.5], b => { b.box(42, 7.8, 3, 0, 0, 0, C.haze); for (let k = -3; k < 4; k++) b.box(1.6, 2.6, .2, k * 5.6, -1, 1.55, k % 2 ? C.dark : C.light); }, { shell: true });
+  P('fwd', 'fblock', 'Hangar level, port wall', [62, 22.4, -17.5], b => { b.box(42, 7.8, 3, 0, 0, 0, C.haze); for (let k = -3; k < 4; k++) b.box(1.6, 2.6, .2, k * 5.6, -1, -1.55, k % 2 ? C.dark : C.light); fittings(b, -20, 20, -3.6, 3.6, -1.5, -1, 11); }, { shell: true });
+  P('fwd', 'fblock', 'Hangar level, starboard wall', [62, 22.4, 17.5], b => { b.box(42, 7.8, 3, 0, 0, 0, C.haze); for (let k = -3; k < 4; k++) b.box(1.6, 2.6, .2, k * 5.6, -1, 1.55, k % 2 ? C.dark : C.light); fittings(b, -20, 20, -3.6, 3.6, 1.5, 1, 23); }, { shell: true });
   P('fwd', 'hfloor', 'Hangar floor', [62, FD - .2, 0], b => { b.box(42, .5, 50, 0, 0, 0, C.deck); for (const s of [-1, 1]) b.box(48, 3.6, .3, -3, 1.6, s * 24.8, C.haze); });
   P('fwd', 'fblock', 'Hangar forward bulkhead', [84.5, 23, 0], b => b.box(3, 9, 38, 0, 0, 0, C.haze), { shell: true });
   P('fwd', 'froof', 'Hangar roof', [44.2, 28.3, 0], b => { b.box(6.4, 4, 38, 0, 0, 0, C.haze); rail(b, [[-3, 2, -18.6], [-3, 2, 18.6]]); }, { shell: true });
-  P('fwd', 'accom', 'Forward accommodation block', [67.5, 29.4, 0], b => { b.box(39.5, 6.2, 38, 0, 0, 0, C.haze); for (const s of [-1, 1]) for (let k = 0; k < 9; k++) b.cyl(.32, .32, .1, -14 + k * 2.6, -1, s * 19.04, C.glass, 'z', 12); for (let k = -6; k < 7; k++) b.cyl(.32, .32, .1, 19.8, .5, k * 2.6, C.glass, 'x', 12); }, { shell: true });
+  P('fwd', 'accom', 'Forward accommodation block', [67.5, 29.4, 0], b => { b.box(39.5, 6.2, 38, 0, 0, 0, C.haze); for (const s of [-1, 1]) for (let k = 0; k < 9; k++) b.cyl(.32, .32, .1, -14 + k * 2.6, -1, s * 19.04, C.glass, 'z', 12); for (let k = -6; k < 7; k++) b.cyl(.32, .32, .1, 19.8, .5, k * 2.6, C.glass, 'x', 12); for (const s of [-1, 1]) fittings(b, -19, 19, -3, 2.9, s * 19, s, 40 + s); }, { shell: true });
   P('fwd', 'fwdroof', 'Forward house weather deck', [67.5, 32.6, 0], b => { b.box(39.8, .25, 38.3, 0, 0, 0, C.deck); rail(b, [[-19.8, 0, -19], [19.8, 0, -19], [19.8, 0, 19], [-19.8, 0, 19], [-19.8, 0, -19]]); });
   P('fwd', 'primary', 'Flight control cabin', [48.6, 31.6, -15.5], b => { b.front([[-5.2, 1.6], [4, 1.6], [4, -1.8], [-3.4, -1.8]], -3, 3, C.light); b.box(.15, 1.4, 7.6, -3.05, .4, -.5, C.glass).box(5.4, 1.3, .15, 0, .6, -4.75, C.glass, [-.48, 0, 0]).box(6.6, .25, 9.8, 0, 1.7, -.6, C.haze); });
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
@@ -296,12 +348,12 @@ export function buildShip() {
 
   /* Aft house */
   for (let i = 0; i < 5; i++) P('aft', 'tier', `Accommodation deck ${i + 1}`, [-79, AD + 1.4 + i * 2.8, 0], b => {
-    b.box(13, 2.75, 34, 0, 0, 0, C.light); for (let k = -6; k < 7; k++) b.box(.1, .75, .75, 6.52, .2, k * 2.5, C.glass); for (const s of [-1, 1]) for (let k = -2; k < 3; k++) b.box(.75, .75, .1, k * 2.4, .2, s * 17.02, C.glass);
+    b.box(13, 2.75, 34, 0, 0, 0, C.light); for (let k = -6; k < 7; k++) b.box(.1, .75, .75, 6.52, .2, k * 2.5, C.glass); for (const s of [-1, 1]) for (let k = -2; k < 3; k++) b.box(.75, .75, .1, k * 2.4, .2, s * 17.02, C.glass); for (const s of [-1, 1]) b.box(13.5, .14, .5, 0, 1.35, s * 17.1, C.haze); b.box(.5, .14, 34.6, 6.6, 1.35, 0, C.haze);
   }, { shell: true });
   P('aft', 'wings', 'Bridge deck and wings', [-78, 32.3, 0], b => { b.front([[-25, 1], [25, 1], [25, .1], [17, -2.4], [-17, -2.4], [-25, .1]], -3.5, 7, C.light); rail(b, [[-3.4, 1, -24.8], [6.8, 1, -24.8], [6.8, 1, 24.8], [-3.4, 1, 24.8]]); });
   P('aft', 'bridge', 'Navigation bridge', [-77.5, 34.9, 0], b => { b.box(8, 3.1, 27, 0, 0, 0, C.light).box(8.8, .3, 28, 0, 1.6, 0, C.haze); }, { shell: true });
   P('aft', 'windows', 'Bridge windows', [-73.45, 35.2, 0], b => { b.box(.12, 1.3, 26, 0, 0, 0, C.glass); for (let k = -8; k < 9; k++) b.box(.2, 1.35, .16, 0, 0, k * 1.6, C.light); });
-  P('aft', 'casing', 'Machinery casing', [-96, 24.2, 0], b => { b.box(20, 11.8, 30, 0, 0, 0, C.haze).box(8, 3, 26, -5, 7, 0, C.haze); for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) b.box(2.6, 3, .2, -6.6 + k * 4.4, 1.5, s * 15.05, C.dark); rail(b, [[-10, 5.9, s * 14.8], [10, 5.9, s * 14.8]]); } }, { shell: true });
+  P('aft', 'casing', 'Machinery casing', [-96, 24.2, 0], b => { b.box(20, 11.8, 30, 0, 0, 0, C.haze).box(8, 3, 26, -5, 7, 0, C.haze); for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) b.box(2.6, 3, .2, -6.6 + k * 4.4, 1.5, s * 15.05, C.dark); rail(b, [[-10, 5.9, s * 14.8], [10, 5.9, s * 14.8]]); fittings(b, -9.6, 9.6, -5.8, 5.6, s * 15, s, 71 + s); } }, { shell: true });
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) P('aft', 'ladder', `Exterior stair ${i + 1}, ${SIDE(s)}`, [-80, AD + .2 + i * 2.8, s * 17.8], b => { const d = i % 2 ? -1 : 1; for (const q of [-.45, .45]) b.tube([-2 * d, 0, q], [2 * d, 2.8, q], .08, C.dark); for (let k = 0; k < 9; k++) b.box(.35, .05, .9, (-2 + k * .5) * d, k * .35, 0, C.steel); });
 
   /* Stacks */
@@ -314,9 +366,9 @@ export function buildShip() {
   [[24, -9], [-2, -9], [-22, -9], [-45, -9]].forEach(([x, z], i) => {
     const y = FD + .1, n = i + 1, G = C.olive, D = '#343b36';
     const f = P('air', 'fuselage', `Helicopter ${n} airframe`, [x, y, z], b => {
-      b.sph(1.3, 1.6, 1.75, 0, G, 2.3, .95, .9).box(4.6, 2, 2.2, 0, 1.8, 0, G).side([[-1.8, 2.8], [-9.6, 2.5], [-9.6, 2], [-2, .85]], -.55, .55, G);
-      b.side([[-8.6, 2.3], [-9.8, 2.2], [-11.1, 4.9], [-10.2, 4.9]], -.16, .16, G).side([[2.2, 2.7], [1, 3.35], [-2.4, 3.35], [-3.6, 2.7]], -.85, .85, D);
-      b.box(1.5, .85, 1.9, 3.1, 2.2, 0, C.glass, [0, 0, -.35]);
+      b.geo(HAWK(), G).geo(PYLON(), D).geo(HAWK(3.55, 4.62, 38, 142, .02), C.glass);
+      for (const q of [[-18, 34], [146, 198]]) b.geo(HAWK(2.7, 3.45, q[0] + 14, q[1], .02), C.glass).geo(HAWK(-1.5, -.8, q[0] + 12, q[1], .02), C.glass);
+      b.side([[-8.8, 2.2], [-9.9, 2.1], [-11.2, 4.95], [-10.2, 4.95]], -.16, .16, G);
     }, { op: pose('Lift off', 'Land', 7, (k, t, d) => { const u = smooth((k - .25) / .75); d.p.set(u * 5, u * 17 + u * .4 * Math.sin(t * 1.4 + i), -u * 16); d.r.z = -Math.sin(u * Math.PI) * .12; d.r.x = u * .04 * Math.sin(t + i); }) });
     f.op.link = p => p.parent === f && (p.kind === 'mainrotor' || p.kind === 'tailrotor');
     const Q = (kind, name, p, fn, op) => P('air', kind, `Helicopter ${n} ${name}`, [x + p[0], y + p[1], z + p[2]], fn, { parent: f, op });
@@ -324,8 +376,8 @@ export function buildShip() {
     Q('tailrotor', 'tail rotor', [-10.6, 4.6, .3], b => { b.cyl(.14, .14, .4, 0, 0, 0, C.steel, 'z'); for (let k = 0; k < 4; k++) b.geo(new THREE.BoxGeometry(.24, 1.6, .06).translate(0, .85, 0).rotateZ(k * Math.PI / 2), D); }, spin('z', 30, 'Start rotor', 'Stop rotor'));
     Q('stabilator', 'stabilator', [-9.7, 2.3, 0], b => b.box(1.1, .12, 4.3, 0, 0, 0, G), pose('Tilt', 'Level', 1.5, (k, t, d) => d.r.z = smooth(k) * .6));
     for (const s of [-1, 1]) {
-      Q('engine', `engine, ${SIDE(s)}`, [-.7, 3, s * 1.05], b => b.cyl(.42, .36, 2.7, 0, 0, 0, D, 'x').cyl(.26, .3, .3, -1.4, 0, 0, C.black, 'x'));
-      Q('cabindoor', `cabin door, ${SIDE(s)}`, [.2, 1.85, s * 1.14], b => { b.box(1.8, 1.5, .1, 0, 0, 0, '#4a534b'); for (const q of [-.42, .42]) b.box(.6, .55, .13, q, .3, 0, C.glass); }, pose('Slide open', 'Slide shut', 1.5, (k, t, d) => { d.p.x = -1.75 * smooth(k); d.p.z = s * .1 * smooth(k * 5); }));
+      Q('engine', `engine, ${SIDE(s)}`, [-.7, 3, s * .82], b => b.geo(NACELLE().translate(.35, -3.02, 0), D).cyl(.2, .24, .25, -1.5, 0, 0, C.black, 'x').cyl(.2, .2, .1, 1.28, 0, 0, C.black, 'x'));
+      Q('cabindoor', `cabin door, ${SIDE(s)}`, [.2, 1.85, s * 1.14], b => { const q = s > 0 ? [-26, 40] : [140, 206], g = a => a.translate(-.2, -1.85, -s * 1.14); b.geo(g(HAWK(-.7, 1.1, ...q, .035)), '#4a534b').geo(g(HAWK(-.5, .15, s > 0 ? 6 : 146, s > 0 ? 34 : 174, .05)), C.glass).geo(g(HAWK(.3, .95, s > 0 ? 6 : 146, s > 0 ? 34 : 174, .05)), C.glass); }, pose('Slide open', 'Slide shut', 1.5, (k, t, d) => { d.p.x = -1.75 * smooth(k); d.p.z = s * .1 * smooth(k * 5); }));
       Q('gear', `main wheel, ${SIDE(s)}`, [1.9, .33, s * 1.4], b => { b.cyl(.33, .33, .26, 0, 0, 0, C.black, 'z').tube([0, 0, -s * .15], [-.3, 1.1, -s * .45], .09, C.steel); });
     }
     Q('gear', 'tail wheel', [-7.4, .22, 0], b => { b.cyl(.22, .22, .2, 0, 0, 0, C.black, 'z').tube([0, 0, 0], [.3, 1.9, 0], .08, C.steel); });
