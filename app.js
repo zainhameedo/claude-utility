@@ -140,7 +140,7 @@ function fit(box, dir, pad = 1.08) {
 }
 const go = (to, dur = 1.1) => { if (calm || !dur) { camera.position.copy(to.pos); controls.target.copy(to.target); fly = null; } else fly = { a: camera.position.clone(), b: to.pos, c: controls.target.clone(), d: to.target, t: 0, dur }; };
 const here = () => camera.position.clone().sub(controls.target).normalize();
-const home = (dur, dir) => go(fit(bounds(explode), dir || dirOf(explode > .75 ? [.02, .8, -.6] : W.def.view), camera.aspect < 1 ? 1 : id === 'navy' || id === 'aircraft' ? .84 : .98), dur);
+const home = (dur, dir) => go(fit(bounds(explode), dir || dirOf(explode > .75 ? [.02, .8, -.6] : W.def.view), camera.aspect < 1 ? 1 : W.def.many ? .84 : .98), dur);
 function look(list, dir, min = 0) {
   const b = new THREE.Box3(); for (const p of list) { p.mesh.updateWorldMatrix(true, false); b.union(v3box.copy(p.geometry.boundingBox).applyMatrix4(p.mesh.matrixWorld)); }
   const grow = Math.max(0, min - b.getSize(v1).length()) / 2; if (grow) b.expandByScalar(grow * .58); go(fit(b, dir || here(), 1.35));
@@ -152,14 +152,15 @@ function enter(key, trail) {
   if (!WORLDS[key]) return;
   if (W) { W.pieces.forEach(p => { p.to = p.k = p.a = 0; rest(p); }); root.remove(W.group); }
   path = trail || (path.includes(key) ? path.slice(0, path.indexOf(key) + 1) : [...path, key]); id = key; W = load(key); root.add(W.group);
-  sel = sys = null; only = xray = names = false; if (key === 'navy' || key === 'aircraft') names = true; setExplode(0, 1); $('find').value = '';
+  sel = sys = null; only = xray = names = false; if (W.def.many) names = true; setExplode(0, 1); $('find').value = '';
   const s = W.size; controls.minDistance = s * .004; controls.maxDistance = s * 6; camera.near = s * .0008; camera.far = s * 60; camera.updateProjectionMatrix();
   wear.size.value = key === 'navy' ? 2 : key === 'ship' || W.def.cls ? 1 : Math.max(.01, s / 60); wear.seams.value = key === 'navy' || W.def.cls ? 0 : 1;
   sun.position.copy(W.mid).add(v1.set(.28, .75, -.55).multiplyScalar(s)); sun.target.position.copy(W.mid);
-  const c = sun.shadow.camera; c.left = c.bottom = -s * .56; c.right = c.top = s * .56; c.near = s * .1; c.far = s * 2; c.updateProjectionMatrix(); sun.shadow.normalBias = s * .0004;
+  const c = sun.shadow.camera; c.left = c.bottom = -s * .56; c.right = c.top = s * .56; c.near = s * .1; c.far = s * 2; c.updateProjectionMatrix(); sun.shadow.bias = W.def.cls ? -.0012 : -.0004; sun.shadow.normalBias = s * (W.def.cls ? .0011 : .0004);
   seaU.k.value = key === 'navy' ? 1.6 : key === 'ship' ? 1 : Math.max(.045, s / 270); seaU.hull.value = key === 'ship' ? 1 : 0; seaU.far.value = s * 11; sea.scale.setScalar(s * 40);
   sea.position.set(W.mid.x, 0, W.mid.z); floor.scale.setScalar(s * .56); floor.position.set(W.mid.x, W.box.min.y - s * .002, W.mid.z);
   home(0); if (!calm && !trail0) { const p = camera.position.clone(); camera.position.lerp(controls.target, -.35); go({ pos: p, target: controls.target.clone() }, 1); }
+  $('tree').scrollTop = $('tree').parentElement.scrollTop = 0;
   try { if (tour < 0) history.replaceState(null, '', '#' + key); } catch { /* the address is a convenience */ }
   paint(); draw();
 }
@@ -173,7 +174,7 @@ function paint() {
   for (const p of W.pieces) {
     const on = shown(p), kids = W.pieces.some(q => q.parent === p);
     p.vis = on; const m = p.mesh;
-    m.material = p === sel ? hot : !sel && sys === p.sys && sys !== 'crew' && id !== 'navy' && id !== 'aircraft' ? warm : xray && p.shell && !(only && on) ? ghost : solid;
+    m.material = p === sel ? hot : !sel && sys === p.sys && sys !== 'crew' && !W.def.many ? warm : xray && p.shell && !(only && on) ? ghost : solid;
     m.castShadow = m.material !== ghost; m.visible = on || kids; m.layers.set(on ? 0 : 1);
   }
   sea.visible = !!W.def.water && explode === 0 && !only && !xray; floor.visible = !sea.visible && !only && (!!W.def.ground && explode < .56);
@@ -184,7 +185,7 @@ function setExplode(v, quiet) { explode = v; $('explode').value = Math.round(v *
 function run(p, on = !p.to) { p.to = on ? 1 : 0; if (p.op.link) W.pieces.forEach(q => { if (p.op.link(q)) q.to = p.to; }); }
 
 /* ---------- words ---------- */
-const textOf = p => TEXT[id]?.[p.kind] || (id === 'navy' && TEXT[p.sys]?.[p.kind]) || (id === 'aircraft' && TEXT[p.sys]?.[p.kind]) || (id === 'ship' && p.sys === 'air' && p.kind === 'engine' && TEXT.all.turbine) || TEXT.all[p.kind] || W.def.systems[p.sys].text;
+const textOf = p => TEXT[id]?.[p.kind] || (id === 'navy' && TEXT[p.sys]?.[p.kind]) || (W.def.many && TEXT[p.sys]?.[p.kind]) || (id === 'ship' && p.sys === 'air' && p.kind === 'engine' && TEXT.all.turbine) || TEXT.all[p.kind] || W.def.systems[p.sys].text;
 const words = p => id === 'ship' && p.sys === 'air' && p.kind === 'engine' ? 'One of two jet engines that turn the rotors. Open the helicopter to get to it.' : textOf(p);
 const bars = (rows, unit = '') => { const m = Math.max(...rows.map(r => r[1])); return `<div class="rows">${rows.map(([n, v, me]) => `<div class="row${me ? ' me' : ''}"><span>${esc(n)}</span><i style="width:${v / m * 100}%"></i><b>${v.toLocaleString('en-US')}${unit}</b></div>`).join('')}</div>`; };
 function compare(k) {
@@ -209,14 +210,14 @@ function info() {
     if (seen) h += `<p class="from">${seen}</p>`;
   } else if (sys) {
     const s = d.systems[sys], list = W.sys[sys].list, e = list[0].enter, ops = list.filter(p => !p.op.generic);
-    h = `<h2>${esc(s.name)}</h2>${id === 'navy' ? `<p class="from">${esc(CLASSES[sys].cls)}</p>` : ''}<p>${esc(s.text)}</p><div class="acts">${(id === 'navy' || id === 'aircraft') && e ? btn('enter:' + e, 'Open ' + (e === 'ship' ? 'Woody' : WORLDS[e].title), 'go') : ''}${ops.length ? btn('runsys', ops.some(p => p.to) ? 'Stop' : 'Run it all') : ''}${btn('only', only ? 'Show everything' : 'Show only this')}${btn('zoom', 'Zoom to it')}${id === 'ship' && sys === 'air' ? btn('enter:blackhawk', 'Open Black Hawk', 'go') + btn('enter:aircraft', 'What else can land here?') : ''}${btn('clear', 'Back to overview')}</div>`;
+    h = `<h2>${esc(s.name)}</h2>${id === 'navy' ? `<p class="from">${esc(CLASSES[sys].cls)}</p>` : ''}<p>${esc(s.text)}</p><div class="acts">${W.def.many && e ? btn('enter:' + e, 'Open ' + (e === 'ship' ? 'Woody' : WORLDS[e].title), 'go') : ''}${ops.length ? btn('runsys', ops.some(p => p.to) ? 'Stop' : 'Run it all') : ''}${btn('only', only ? 'Show everything' : 'Show only this')}${btn('zoom', 'Zoom to it')}${id === 'ship' && sys === 'air' ? btn('enter:blackhawk', 'Open Black Hawk', 'go') + btn('enter:aircraft', 'What else can land here?') + btn('enter:airwing', 'All Navy aircraft') : ''}${btn('clear', 'Back to overview')}</div>`;
     if (id === 'navy') h += (CLASSES[sys].vs ? `<p>${esc(CLASSES[sys].vs)}</p>` : '') + compare(sys);
   } else {
     h = `<h2>${id === 'ship' ? 'A floating base' : esc(d.title)}</h2><p>${esc(d.text)}</p>`;
-    if (d.cls) h += `<p>${esc(CLASSES[d.cls].vs)}</p>${compare(d.cls)}<p class="from">A simplified model: true length, approximate shape.</p>`;
-    if (id === 'navy') h += `<h3>The whole fleet: 291 ships in May 2026</h3>${bars(FLEET)}<p class="from">Source: Congressional Budget Office. The total moves by a few ships as some join and others retire.</p>`;
+    if (d.cls) h += `<p>${esc(CLASSES[d.cls].vs)}</p>${compare(d.cls)}${W.sys.air ? `<div class="acts">${btn('enter:airwing', 'All Navy aircraft')}</div>` : ''}<p class="from">Length, width and main equipment follow published figures. The layout inside is illustrative.</p>`; if (d.many && d.note) h += `<p>${esc(d.note)}</p>`;
+    if (id === 'navy') h += `<div class="acts">${btn('enter:airwing', 'See the aircraft too', 'go')}</div><h3>The whole fleet: 291 ships in May 2026</h3>${bars(FLEET)}<p class="from">Source: Congressional Budget Office. The total moves by a few ships as some join and others retire.</p>`;
     if (d.facts) h += `<dl>${d.facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
-    if (id === 'ship') h = h.replace('</p>', `</p><div class="acts">${btn('tour', 'Start the guided tour', 'go')}${btn('enter:aircraft', 'What can land here?')}${btn('up', 'Compare with other ships')}</div>`) + `<p>${esc(d.note)}</p><details><summary>How accurate is this?</summary><p>The outline follows the news photograph and published dimensions. Engine rooms, tanks, people and small fittings are illustrative, drawn to show how a ship like this works. It is not a plan of the real ship.</p><p>${SOURCES.map(([n, u]) => `<a href="${u}">${esc(n)}</a>`).join(', ')}</p></details>`;
+    if (id === 'ship') h = h.replace('</p>', `</p><div class="acts">${btn('tour', 'Start the guided tour', 'go')}${btn('enter:aircraft', 'What can land here?')}${btn('up', 'Compare with other ships')}${btn('enter:airwing', 'All Navy aircraft')}</div>`) + `<p>${esc(d.note)}</p><details><summary>How accurate is this?</summary><p>The outline follows the news photograph and published dimensions. Engine rooms, tanks, people and small fittings are illustrative, drawn to show how a ship like this works. It is not a plan of the real ship.</p><p>${SOURCES.map(([n, u]) => `<a href="${u}">${esc(n)}</a>`).join(', ')}</p></details>`;
     else h += `<p class="from">Click any part to see what it does. ${W.pieces.some(p => p.enter) ? 'Click it again to open it, if it opens.' : ''}</p>`;
   }
   $('info').innerHTML = h;
@@ -277,7 +278,10 @@ function act(a) {
   else if (k === 'endtour' || k === 'endquiz') { endTour(); if (k === 'endquiz' && id !== 'ship') enter('ship', chain('ship')); else { sys = null; setExplode(0); paint(); draw(); home(); } }
   else if (k === 'ans') { if (quiz.pick == null) { quiz.pick = +v; if (+v === QUIZ[quiz.i][2]) quiz.n++; info(); } } else if (k === 'nextq') { quiz = { i: quiz.i + 1, n: quiz.n, pick: null }; info(); }
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
+// Large levels take a moment to build the first time, so say so before starting.
+function soon(key, fn) { if (cache[key] || !WORLDS[key]) return fn(); $('busy').textContent = `Building ${WORLDS[key].title}…`; $('busy').hidden = false; requestAnimationFrame(() => setTimeout(() => { try { fn(); } finally { $('busy').hidden = true; } }, 20)); }
+const target = a => a.startsWith('enter:') ? a.slice(6) : a === 'up' ? path.at(-2) || W.def.up : a === 'next' ? TOUR[tour + 1]?.w : a === 'back' ? TOUR[tour - 1]?.w : a.startsWith('crumb:') ? path[+a.slice(6)] : null;
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) soon(target(b.dataset.act), () => act(b.dataset.act)); });
 $('find').addEventListener('input', tree);
 let before = 0;
 $('explode').addEventListener('input', e => { const v = e.target.value / 100; if (!before && v) W.pieces.forEach(p => { if (!p.op.spin) p.to = 0; }); before = v; setExplode(v); home(0, v <= .5 ? here() : dirOf(W.def.view).lerp(dirOf([.02, .8, -.6]), smooth((v - .5) * 2)).normalize()); });
@@ -300,14 +304,14 @@ canvas.addEventListener('pointercancel', () => down = null);
 canvas.addEventListener('pointerup', e => {
   const d = down; down = null; if (!d || d.n > 1 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
   const p = under(e); if (tour >= 0 || quiz) { if (!p) return; tour = -1; quiz = null; }
-  if (p && p.enter && sel && (p === sel || ((id === 'navy' || id === 'aircraft') && p.sys === sel.sys))) return enter(p.enter);
+  if (p && p.enter && sel && (p === sel || ((W.def.many) && p.sys === sel.sys))) return soon(p.enter, () => enter(p.enter));
   pick(p);
 });
 canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) moved = e; else { $('tip').hidden = true; moved = null; } });
 canvas.addEventListener('pointerleave', () => { moved = null; hover = null; $('tip').hidden = true; });
 function hint() {
   if (!moved) return; const e = moved; moved = null; hover = under(e); const t = $('tip'); t.hidden = !hover; canvas.style.cursor = hover ? 'pointer' : ''; if (!hover) return;
-  t.textContent = (id === 'navy' || id === 'aircraft' ? W.def.systems[hover.sys].name + ': ' : '') + hover.name + (hover.enter && sel === hover ? '. Click again to open' : '');
+  t.textContent = (W.def.many ? W.def.systems[hover.sys].name + ': ' : '') + hover.name + (hover.enter && sel === hover ? '. Click again to open' : '');
   const r = stage.getBoundingClientRect(); t.style.transform = `translate(${clamp(e.clientX - r.left + 14, 0, r.width - t.offsetWidth - 6)}px,${clamp(e.clientY - r.top + 16, 0, r.height - 34)}px)`;
 }
 
@@ -343,4 +347,4 @@ function start(s = {}) {
 }
 const live = window.claude?.hot; live?.snapshot?.(() => ({ id, path, tour, explode }));
 if (live?.ready) live.ready(start); else start(live?.data ?? {});
-window.explorer = { get state() { return { id, path, sel: sel?.name, sys, explode, tour, quiz, pieces: W.pieces.length, running: W.pieces.filter(p => p.to).length }; }, W: () => W, act, pick, camera, WORLDS, TEXT, step: tick };
+window.explorer = { get state() { return { id, path, sel: sel?.name, sys, explode, tour, quiz, pieces: W.pieces.length, running: W.pieces.filter(p => p.to).length }; }, W: () => W, act, pick, look(mid, dir, r) { fly = null; controls.target.copy(mid); camera.position.copy(mid).addScaledVector(dir, r); controls.update(); }, camera, WORLDS, TEXT, step: tick };
