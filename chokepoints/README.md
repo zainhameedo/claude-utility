@@ -2,7 +2,8 @@
 
 What happened to prices in 39 cases when a big supplier was cut off, 1973 to now. Open `index.html`; it is one self-contained file.
 
-- `episodes.csv` is the hand-coded part: date, price series, supplier, source. Add a row to add a case.
+- `episodes.csv` is the hand-coded part: event date, price series, supplier, source. Add a row to add a case.
+- `forecasts.csv` says which World Bank forecast edition to score for each case. `calls.csv` holds public predictions; the verdicts are written by hand.
 - `build.py` computes everything else from World Bank, FRED, USDA and Our World in Data files, then writes `data.json` and `index.html`. It needs curl. Run `pip install pandas openpyxl`, then `python build.py`.
 - `template.html` is the page. Edit this, not `index.html`.
 

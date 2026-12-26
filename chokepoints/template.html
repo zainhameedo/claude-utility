@@ -18,7 +18,8 @@ select{font:inherit;font-size:16px;width:100%;padding:9px;border-radius:7px;bord
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal;min-width:190px}th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:inherit}th[aria-sort] button{text-decoration:underline}
 a{color:inherit}li{margin-bottom:8px;max-width:66ch}
-#livetab td:first-child,#livetab th:first-child{min-width:110px}#livetab th{white-space:normal}</style></head><body><main>
+#livetab td:first-child,#livetab th:first-child{min-width:110px}#livetab th{white-space:normal}.call{border-top:1px solid var(--grid);padding:14px 0}.call p{margin:0 0 4px}.call b{font-weight:650}
+</style></head><body><main>
 <h1>Holding most of the supply doesn't tell you how bad the squeeze will be</h1>
 <p>Chokepoint maps show who controls what. This page records what happened to prices in <span id="n"></span> cases since 1973 when a big supplier was banned, bombed, frozen or struck.</p>
 <div class="stats" id="stats"></div>
@@ -31,10 +32,20 @@ a{color:inherit}li{margin-bottom:8px;max-width:66ch}
 <div class="card"><label for="pick"><small>Pick an episode</small></label><select id="pick"></select><p id="desc" style="margin:14px 0 4px"></p><div id="path"></div>
 <small>Real price, where 1 is the average of the 12 months before. The shaded area is within 25% of that. The vertical line is the month it started.</small></div>
 
+<h2>What forecasters expected</h2>
+<p id="fctext"></p>
+<div class="card"><div id="fc"></div><small>What the World Bank forecast for the following year, divided by what the price turned out to be. A dot at 1× was exactly right. Right of it was too high, left was too low. These are its first forecasts after each event, for every event here since 2018 that it covers.</small></div>
+<p id="fcnaive"></p>
+<h2>Eight public calls</h2>
+<p>I went looking for bold, specific predictions, so this list leans towards the dramatic. Many came with an "if", and the "if" often didn't happen.</p>
+<div id="calls"></div>
+<small>Outcomes are monthly averages, which sit below the highest daily prices.</small>
+
 <h2>The live case: Hormuz</h2>
 <p id="livetext"></p>
 <div class="card"><div class="key"><span><i style="background:var(--b)"></i>Oil since the Hormuz closure</span><span><i style="background:var(--ghost)"></i>Nine earlier oil shocks</span></div><div id="oil"></div>
 <small>Real crude price, where 1 is the average of the 12 months before. Month 0 for Hormuz is March 2026, the first full month after the 28 February closure.</small></div>
+<p id="livefc"></p>
 <div class="card scroll"><table id="livetab"></table></div>
 <p>Urea is the odd one. It nearly doubled, then was back near its starting price by June, with the strait still mostly shut. European gas went the other way and kept climbing into the autumn. The same closure produced both.</p>
 
@@ -51,6 +62,7 @@ a{color:inherit}li{margin-bottom:8px;max-width:66ch}
 <h2>How it was done, and where it's weak</h2>
 <ul>
 <li><b>Spike</b> is the highest real monthly price in the 24 months after the event, divided by the average of the 12 months before. <b>Months to normal</b> is when the price was next within 25% of that average.</li>
+<li>A price rise after an event isn't always caused by it. The 2010 Chile earthquake stopped the big copper mines for only days, so most of that rise was probably the wider commodity boom.</li>
 <li>An event after the 20th of a month is counted from the next month. This matters because bans often follow a price rise: soybeans had already spiked when the US banned exports on 27 June 1973.</li>
 <li><b>Unusualness</b> guards against a trap: any price looks spiky if you take its maximum over two years. It compares each episode with the same measurement started in every other month of that price's history. 50 is an ordinary month and 95 beats 95% of them.</li>
 <li>The list was hand-picked, using events with a clear start date and a World Bank price. Famous events are easier to remember, which probably overstates spikes. Peru's 1972 anchovy collapse is missing because the price series starts too late.</li>
@@ -59,7 +71,7 @@ a{color:inherit}li{margin-bottom:8px;max-width:66ch}
 <li>A supplier's share is of world exports for farm goods and world production for oil, gas, cocoa and metals. World share can mislead where markets are regional, as with Russian gas in Europe. Three shares use a 2018 figure because I couldn't find the right year in an open source. They are marked with *.</li>
 <li>The share result rules out a strong link, not a modest one.</li>
 </ul>
-<small>Prices: World Bank Pink Sheet, 2 December 2026, deflated by US CPI (FRED). Shares: USDA PSD, Our World in Data (Energy Institute, FAO, USGS, BGS), USGS. Event dates were coded by hand; the link on each row is background reading. Hormuz status: <a href="https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints">EIA</a>.</small>
+<small>Prices: World Bank Pink Sheet, 2 December 2026, deflated by US CPI (FRED). Shares: USDA PSD, Our World in Data (Energy Institute, FAO, USGS, BGS), USGS. Forecasts: World Bank Commodity Markets Outlook, 2018 to 2026. Each event has a source linked on its row. Some of those pages give the month but not the exact day; the results only depend on the month, and on whether the event came after the 20th. Hormuz status: <a href="https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints">EIA</a>.</small>
 </main><div id="tip"></div>
 <script>
 const D=/*DATA*/null, $=i=>document.getElementById(i), E=D.episodes, S=D.stats, X=v=>v.toFixed(v<9.95?1:0)+'×', nat=e=>e.kind=='nature', col=e=>nat(e)?'var(--b)':'var(--a)';
@@ -90,15 +102,28 @@ $(el).innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">$
 hit.onpointermove=ev=>{const bx=s.getBoundingClientRect(),k=Math.max(x0,Math.min(x1,Math.round(x0+((ev.clientX-bx.left)*w/bx.width-l)/(w-l-r)*(x1-x0))));c.setAttribute('x1',x(k));c.setAttribute('x2',x(k));c.setAttribute('visibility','visible');const rows=L.map(q=>[q.name,q.path[k-q.offset]]).filter(a=>a[1]!=null).sort((a,b)=>b[1]-a[1]);show(ev,`<b>Month ${k}</b><br>`+rows.map(a=>`${a[0]}: ${a[1].toFixed(2)}×`).join('<br>'))};hit.onpointerleave=()=>{hide();c.setAttribute('visibility','hidden')}}
 function pick(i){cur=i;$('pick').value=i;const e=E.find(a=>a.id==i);
 const end=e.status=='never'?'It never rose more than 25% above the old price in two years.':e.status=='back'?`It was back within 25% of the old price after ${e.back<24?e.back+' month'+(e.back==1?'':'s'):(e.back/12).toFixed(e.back<120?1:0)+' years'}.`:'It has not come back yet.';
-$('desc').innerHTML=`${e.share_who} had ${e.share.toFixed(0)}%${e.proxy?'*':''} of world ${e.share_kind}. The real price peaked at <b>${X(e.peak)}</b> its old level${e.peak_month?' in month '+e.peak_month:' in the first month'}. ${end} Unusualness: ${e.pctile} out of 100. <a href="${e.source}">Background</a>`;
+$('desc').innerHTML=`${e.share_who} had ${e.share.toFixed(0)}%${e.proxy?'*':''} of world ${e.share_kind}. The real price peaked at <b>${X(e.peak)}</b> its old level${e.peak_month?' in month '+e.peak_month:' in the first month'}. ${end} Unusualness: ${e.pctile} out of 100. Started ${+e.date.slice(8)} ${mon(e.date)}. <a href="${e.source}">Source</a>`;
 scatter();lines('path',[{path:e.path,offset:e.offset,c:col(e),name:e.series,w:2.5}],-24,60,e.title+' price path')}
 $('pick').innerHTML=E.map(e=>`<option value="${e.id}">${yr(e)}: ${e.title}</option>`).join('');$('pick').onchange=v=>pick(v.target.value);
 const O=D.live[0],past=E.filter(e=>D.oil_ids.includes(e.id)),nm=-O.offset,now=O.path.length-1+O.offset,mx=a=>Math.max(...a.path.slice(nm)),nowv=O.path.at(-1),higher=past.filter(e=>e.path[now-e.offset]>nowv);
 $('livetext').textContent=`The strait has been mostly shut since 28 February 2026. Oil peaked at ${mx(O).toFixed(2)}× its old real price and was at ${nowv.toFixed(2)}× in November. At the same point, ${higher.length} of the ${past.length} earlier oil shocks were higher: ${higher.map(e=>yr(e)).join(', ').replace(/, ([^,]*)$/,' and $1')}.`;
 $('livetab').innerHTML='<thead><tr><th>Price since the closure</th><th>Peak so far</th><th>November 2026</th></tr></thead><tbody>'+D.live.map(q=>`<tr><td>${q.series.replace('Crude oil, average','Crude oil').replace('Liquefied natural gas, Japan','LNG, Japan').replace(/^DAP$/,'DAP (phosphate fertilizer)')}</td><td>${mx(q).toFixed(2)}×</td><td>${q.path.at(-1).toFixed(2)}×</td></tr>`).join('')+'</tbody>';
+const FS=D.fstats,F=[...D.forecasts].sort((a,b)=>b.ratio-a.ratio),pc=v=>Math.round(v*100)+'%',ti=i=>E.find(e=>e.id==i);
+const g1=D.forecasts.find(f=>f.id=='gas22'),c1=D.forecasts.find(f=>f.id=='cocoa23');
+$('fctext').textContent=`The World Bank guessed too high in ${FS.high} of ${FS.n} cases. After Russia invaded Ukraine it expected European gas at $${g1.said} in ${g1.year}, and it averaged $${g1.actual.toFixed(0)}. But its biggest miss went the other way: in October 2023 it expected cocoa at $${c1.said.toFixed(2)} a kilo in ${c1.year}, and it averaged $${c1.actual.toFixed(2)}.`;
+$('fcnaive').textContent=`Was it better than a simple rule? Its typical miss was ${pc(FS.typical_miss.said)}, against ${pc(FS.typical_miss.old)} for assuming the price would go back to its level before the squeeze. Case by case the contest was closer: the World Bank won ${FS.beat_old} of ${FS.n}.`;
+const SH={alu18:'Rusal 2018',iron19:'Brumadinho 2019',oil19:'Abqaiq 2019',nickel20:'Nickel ban 2020',dap21:'China DAP 2021',wheat22:'Ukraine: wheat',maize22:'Ukraine: maize',gas22:'Ukraine: gas',oil22:'Ukraine: oil',nickel22:'Ukraine: nickel',potash22:'Potash 2022',palm22:'Palm oil 2022',wheatin22:'India wheat 2022',rice23:'India rice 2023',grain23:'Grain deal 2023',tin23:'Wa State tin 2023',cocoa23:'Cocoa 2023'};
+function fcast(){const w=W(),nar=w<500,l=nar?125:200,rt=54,rh=27,t=8,h=t+F.length*rh+30,x=v=>l+(Math.log(v)-Math.log(.35))/(Math.log(2.2)-Math.log(.35))*(w-l-rt);let g='';
+for(const v of[.5,1,2])g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${h-28}" stroke="var(--${v==1?'dim':'grid'})"/><text x="${x(v)}" y="${h-10}" text-anchor="middle">${v}×</text>`;
+F.forEach((f,i)=>{const y=t+i*rh+rh/2;g+=`<g class="fr" data-i="${i}"><rect x="0" y="${y-rh/2}" width="${w}" height="${rh}" fill="transparent"/><text x="0" y="${y+4}">${SH[f.id]}</text><line x1="${x(1)}" x2="${x(f.ratio)}" y1="${y}" y2="${y}" stroke="var(--a)" stroke-width="2"/><circle cx="${x(f.ratio)}" cy="${y}" r="5.5" fill="var(--a)"/><text x="${w}" y="${y+4}" text-anchor="end">${f.ratio.toFixed(2)}×</text></g>`});
+$('fc').innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="World Bank forecast divided by actual price, by episode">${g}</svg>`;
+const n=v=>v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(2);document.querySelectorAll('.fr').forEach(d=>{const f=F[+d.dataset.i];d.onpointermove=v=>show(v,`<b>${ti(f.id).title}</b><br>Forecast for ${f.year}: $${n(f.said)}<br>Actual: $${n(f.actual)}<br>Before the squeeze: $${n(f.old)}`);d.onpointerleave=hide})}
+const MO='January February March April May June July August September October November December'.split(' '),mon=s=>MO[+s.slice(5,7)-1]+' '+s.slice(0,4);
+$('calls').innerHTML=D.calls.map(c=>`<div class="call"><p><b>${c.who}</b>, <a href="${c.source}">${mon(c.date)}</a></p><p>${c.claim}.</p><p class="dim">${c.condition?c.condition+'. ':''}${c.unit=='%'?'':c.date<'1980'?`The lowest month through 1979 was $${c.low.toFixed(2)}. `:`The highest month was $${Math.round(c.high).toLocaleString('en-US')}, in ${mon(c.high_at)}. `}<b>${c.verdict}</b></p></div>`).join('');
+{const q=n=>D.live.find(a=>a.series==n),u=q('Urea'),g=q('Natural gas, Europe'),o=O;$('livefc').textContent=`In late April the World Bank forecast 2026 averages of $${o.said} for oil, $${g.said} for European gas and $${u.said} for urea. Through November they averaged $${Math.round(o.sofar)}, $${Math.round(g.sofar)} and $${Math.round(u.sofar)}. It was too low on oil and gas, and too high on urea.`}
 const C=[['Episode',e=>e.date],['Share',e=>e.share],['Spike',e=>e.peak],['Unusualness',e=>e.pctile],['Months to normal',e=>e.back],['After 2 years',e=>e.m24]];let so=2,dir=-1;
 function table(){$('tab').innerHTML='<thead><tr>'+C.map((c,i)=>`<th${i==so?` aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-c="${i}">${c[0]}</button></th>`).join('')+'</tr></thead><tbody>'+[...E].sort((a,b)=>{const p=C[so][1](a),q=C[so][1](b);return dir*(p<q?-1:p>q?1:0)}).map(e=>`<tr><td><a href="${e.source}">${e.title}</a> <span class="dim">${yr(e)}</span></td><td>${e.share.toFixed(0)}%${e.proxy?'*':''}</td><td>${e.peak.toFixed(2)}×</td><td>${e.pctile}</td><td>${months(e.back)}</td><td>${e.m24.toFixed(2)}×</td></tr>`).join('')+'</tbody>';
 $('tab').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;dir=c==so?-dir:c?-1:1;so=c;table()})}
-function draw(){pick(cur);lines('oil',[...past.map(e=>({path:e.path,offset:e.offset,c:'var(--ghost)',name:yr(e),w:1.5})),{path:O.path,offset:O.offset,c:'var(--b)',name:'Hormuz',w:3}],-12,24,'Oil after Hormuz against earlier oil shocks')}
+function draw(){pick(cur);fcast();lines('oil',[...past.map(e=>({path:e.path,offset:e.offset,c:'var(--ghost)',name:yr(e),w:1.5})),{path:O.path,offset:O.offset,c:'var(--b)',name:'Hormuz',w:3}],-12,24,'Oil after Hormuz against earlier oil shocks')}
 draw();table();let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!=lw){lw=innerWidth;draw()}});
 </script></body></html>
