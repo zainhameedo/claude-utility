@@ -56,15 +56,34 @@ function theme() {
   const f = document.documentElement.dataset.theme, dark = f ? f === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   const s = (u, c) => u.value.set(c);
   s(skyU.top, dark ? '#12283c' : '#5f9fd0'); s(skyU.low, dark ? '#52718a' : '#c4dcea'); s(skyU.under, dark ? '#24394a' : '#9fb9c9'); s(seaU.deep, dark ? '#0b2a42' : '#154a78'); s(seaU.hi, dark ? '#36617f' : '#5d95bd');
-  hemi.intensity = dark ? 1.25 : 1.7; sun.intensity = dark ? 2.2 : 3; floorMat.color.set(dark ? '#33424d' : '#66757f');
+  hemi.intensity = dark ? .8 : 1.05; sun.intensity = dark ? 2.5 : 3.4; floorMat.color.set(dark ? '#33424d' : '#66757f');
 }
 theme(); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
 
 /* materials: colour lives in the geometry, so three materials cover everything */
-const base = { vertexColors: true, roughness: .72, metalness: .08, side: THREE.DoubleSide };
+const base = { vertexColors: true, roughness: .56, metalness: .18, side: THREE.DoubleSide };
+const wear = { size: { value: 1 }, seams: { value: 0 } };
+// Faint stains, streaks and plate seams, so large surfaces do not look like plain plastic.
+function weather(m) {
+  m.onBeforeCompile = s => { s.uniforms.wSize = wear.size; s.uniforms.wSeam = wear.seams;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;varying vec3 wn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 wp;varying vec3 wn;uniform float wSize,wSeam;
+float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float wv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{vec3 q=wp/wSize;vec3 an=abs(wn);vec2 uv=an.y>.7?q.xz:vec2(an.x>an.z?q.z:q.x,q.y);float wall=an.y>.7?0.:1.;
+float n=wv(uv*.35)*.5+wv(uv*1.7)*.3+wv(uv*vec2(5.,mix(5.,.5,wall)))*.2;diffuseColor.rgb*=.86+.26*n;
+if(wSeam>.5){vec2 g=uv/vec2(6.,2.7),d=abs(fract(g-.5)-.5)*vec2(6.,2.7);float px=max(length(fwidth(uv)),.001);float l=1.-smoothstep(0.,max(.05,px),min(d.x,d.y));diffuseColor.rgb*=1.-.16*l*clamp(.25/px,0.,1.);}}`); };
+  return m;
+}
 const solid = new THREE.MeshStandardMaterial(base), hot = new THREE.MeshStandardMaterial({ ...base, emissive: '#ff4a10', emissiveIntensity: .62 }), warm = new THREE.MeshStandardMaterial({ ...base, emissive: '#ff6a2a', emissiveIntensity: .16 });
 const ghost = new THREE.MeshStandardMaterial({ ...base, transparent: true, opacity: .13, depthWrite: false });
+
+[solid, hot, warm].forEach(weather);
+// reflections from a soft studio sky
+{ const p = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(), q = new THREE.Mesh(sky.geometry, sky.material); q.scale.setScalar(50); s.add(q); scene.environment = p.fromScene(s, .03).texture; scene.environmentIntensity = .5; p.dispose(); }
 
 /* ---------- state ---------- */
 const cache = {}; let W, id, path = [], sel = null, sys = null, only = false, xray = false, names = false, explode = 0, tour = -1, quiz = null, clock = 0;
@@ -135,7 +154,7 @@ function enter(key, trail) {
   path = trail || (path.includes(key) ? path.slice(0, path.indexOf(key) + 1) : [...path, key]); id = key; W = load(key); root.add(W.group);
   sel = sys = null; only = xray = names = false; if (key === 'navy' || key === 'aircraft') names = true; setExplode(0, 1); $('find').value = '';
   const s = W.size; controls.minDistance = s * .004; controls.maxDistance = s * 6; camera.near = s * .0008; camera.far = s * 60; camera.updateProjectionMatrix();
-  sky.scale.setScalar(1);
+  wear.size.value = key === 'navy' ? 2 : key === 'ship' || W.def.cls ? 1 : Math.max(.01, s / 60); wear.seams.value = key === 'navy' || W.def.cls ? 0 : 1;
   sun.position.copy(W.mid).add(v1.set(.28, .75, -.55).multiplyScalar(s)); sun.target.position.copy(W.mid);
   const c = sun.shadow.camera; c.left = c.bottom = -s * .56; c.right = c.top = s * .56; c.near = s * .1; c.far = s * 2; c.updateProjectionMatrix(); sun.shadow.normalBias = s * .0004;
   seaU.k.value = key === 'navy' ? 1.6 : key === 'ship' ? 1 : Math.max(.045, s / 270); seaU.hull.value = key === 'ship' ? 1 : 0; seaU.far.value = s * 11; sea.scale.setScalar(s * 40);

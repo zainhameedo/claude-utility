@@ -2,9 +2,13 @@
 // Each builder takes P(group, kind, name, position, draw, options), so the same aircraft
 // can stand alone in its own level or in the line-up.
 import * as THREE from 'three';
-import { C, spin, pose, smooth, person, SIDE } from './ship.js';
+import { C, spin, pose, smooth, person, SIDE, shell, HAWK, PYLON, NACELLE, BOAT, collar, bevel } from './ship.js';
+
+const port = (s, a, b) => s > 0 ? [a, b] : [180 - b, 180 - a]; // same patch, mirrored to either side
 
 const G = '#4c554b', GD = '#343b36', GR = '#8b969e', GRD = '#66727b';
+// tapered wing section spanning z, nose toward +x
+const wing = (c0, c1, span, t, sweep) => { const st = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1, c = c0 + (c1 - c0) * Math.abs(u); st.push([u * span / 2, 0, c / 2, t / 2 * (c / c0), 2.2, -Math.abs(u) * sweep]); } return shell(st)().rotateY(-Math.PI / 2); };
 const blade = (b, n, r0, r1, chord, color, axis = 'y', twist = .08) => {
   for (let k = 0; k < n; k++) {
     const g = new THREE.BoxGeometry(r1 - r0, .06, chord).rotateX(twist).translate((r0 + r1) / 2, 0, 0).rotateY(k * 2 * Math.PI / n + .4);
@@ -17,16 +21,16 @@ const mirror = f => [-1, 1].forEach(s => f(s));
 const seat = (b, x = 0, y = 0, z = 0, c = '#5a5f52') => b.box(.5, .1, .48, x, y + .42, z, c).box(.1, .72, .48, x - .26, y + .8, z, c).box(.4, .38, .06, x, y + .2, z, C.dark);
 
 export function blackhawk(P) {
-  P('body', 'nose', 'Nose and avionics bay', [4.35, 1.35, 0], b => b.sph(1, 0, 0, 0, G, .95, .68, .9).sph(.2, .8, -.35, 0, C.black), { shell: true });
-  P('body', 'floor', 'Cabin floor', [.6, .72, 0], b => b.box(6.4, .3, 2.1, 0, 0, 0, GD));
-  mirror(s => P('body', 'skin', `Cabin side, ${SIDE(s)}`, [.5, 1.65, s * 1.08], b => b.box(1.1, 1.6, .1, 2.65, 0, 0, G).box(1.5, 1.6, .1, -1.95, 0, 0, G).box(5.2, .22, .12, .1, .76, 0, G).box(5.2, .2, .12, .1, -.76, 0, G), { shell: true }));
-  P('body', 'roof', 'Cabin roof', [.4, 2.55, 0], b => b.box(5.6, .16, 2.2, 0, 0, 0, G), { shell: true });
-  P('body', 'tailboom', 'Tail boom', [-6, 2.1, 0], b => b.side([[3.9, .5], [-3.7, .45], [-3.7, -.05], [3.9, -1.25]], -.55, .55, G), { shell: true });
+  P('body', 'nose', 'Nose and avionics bay', [4.35, 1.35, 0], b => b.geo(HAWK(4.62, 5.32).translate(-4.35, -1.35, 0), G).geo(HAWK(3.5, 4.62, 142, 398).translate(-4.35, -1.35, 0), G).sph(.2, .72, -.5, 0, C.black), { shell: true });
+  P('body', 'floor', 'Cabin floor', [.6, .72, 0], b => b.box(6, .12, 1.9, -.1, .1, 0, GD).geo(HAWK(-2.7, 3.5, 242, 298).translate(-.6, -.72, 0), G));
+  mirror(s => P('body', 'skin', `Cabin side, ${SIDE(s)}`, [.5, 1.65, s * 1.08], b => { const g = (x0, x1, a, c, k = G, o = 0) => b.geo(HAWK(x0, x1, ...port(s, a, c), o).translate(-.5, -1.65, -s * 1.08), k); g(-2.7, -.5, -32, 48); g(1.5, 2.55, -32, 48); g(-.5, 1.5, -32, -26); g(-.5, 1.5, 42, 48); g(2.55, 3.5, -32, -20); g(-2.7, 3.5, -62, -32); g(-1.6, -.8, 6, 34, C.glass, .02); }, { shell: true }));
+  P('body', 'roof', 'Cabin roof', [.4, 2.55, 0], b => b.geo(HAWK(-2.7, 3.5, 48, 132).translate(-.4, -2.55, 0), G), { shell: true });
+  P('body', 'tailboom', 'Tail boom', [-6, 2.1, 0], b => b.geo(HAWK(-9.8, -2.7).translate(6, -2.1, 0), G), { shell: true });
   P('body', 'fin', 'Tail fin', [-10.2, 3.2, 0], b => b.side([[.9, -.7], [-.5, -1], [-1.7, 1.7], [-.7, 1.75]], -.15, .15, G));
   P('body', 'stabilator', 'Stabilator', [-9.7, 2.2, 0], b => b.box(1.1, .12, 4.4, 0, 0, 0, G), { op: pose('Tilt', 'Level', 1.5, (k, t, d) => d.r.z = smooth(k) * .6) });
-  mirror(s => P('body', 'cabindoor', `Sliding cabin door, ${SIDE(s)}`, [.55, 1.65, s * 1.17], b => { b.box(1.9, 1.35, .08, 0, 0, 0, '#5a6459'); for (const x of [-.45, .45]) b.box(.65, .55, .1, x, .25, 0, C.glass); }, { op: pose('Slide open', 'Slide shut', 1.5, (k, t, d) => { d.p.x = -1.85 * smooth(k); d.p.z = s * .1 * smooth(k * 5); }) }));
-  mirror(s => P('cockpit', 'cockpitdoor', `Cockpit door, ${SIDE(s)}`, [4.1, 1.75, s * 1.04], b => b.box(1, 1.3, .08, -.4, -.05, 0, G).box(.8, .6, .1, -.4, .22, 0, C.glass), { op: pose('Open', 'Close', 1.5, (k, t, d) => d.r.y = -s * smooth(k) * 1.1) }));
-  P('cockpit', 'windshield', 'Windshield', [4.15, 2.2, 0], b => { b.box(.06, 1, 1.9, 0, 0, 0, C.glass, [0, 0, .85]); for (const z of [-.95, 0, .95]) b.box(.1, 1.05, .08, 0, 0, z, G, [0, 0, .85]); }, { shell: true });
+  mirror(s => P('body', 'cabindoor', `Sliding cabin door, ${SIDE(s)}`, [.55, 1.65, s * 1.17], b => { const g = (x0, x1, a, c, o, k) => b.geo(HAWK(x0, x1, ...port(s, a, c), o).translate(-.55, -1.65, -s * 1.17), k); g(-.55, 1.55, -28, 44, .03, '#5a6459'); g(-.38, .4, 6, 34, .045, C.glass); g(.6, 1.38, 6, 34, .045, C.glass); b.box(.2, .05, .05, .8, -.1, s * .06, C.black); }, { op: pose('Slide open', 'Slide shut', 1.5, (k, t, d) => { d.p.x = -1.85 * smooth(k); d.p.z = s * .1 * smooth(k * 5); }) }));
+  mirror(s => P('cockpit', 'cockpitdoor', `Cockpit door, ${SIDE(s)}`, [4.1, 1.75, s * 1.04], b => { const g = (x0, x1, a, c, o, k) => b.geo(HAWK(x0, x1, ...port(s, a, c), o).translate(-4.1, -1.75, -s * 1.04), k); g(2.55, 3.5, -20, 48, .01, G); g(2.68, 3.4, 4, 42, .025, C.glass); }, { op: pose('Open', 'Close', 1.5, (k, t, d) => d.r.y = -s * smooth(k) * 1.1) }));
+  P('cockpit', 'windshield', 'Windshield', [4.15, 2.2, 0], b => { const g = (x0, x1, a, c, o, k) => b.geo(HAWK(x0, x1, a, c, o).translate(-4.15, -2.2, 0), k); g(3.5, 4.62, 38, 142, 0, C.glass); g(3.5, 4.62, 87, 93, .015, G); g(3.5, 4.62, 36, 41, .015, G); g(3.5, 4.62, 139, 144, .015, G); g(3.42, 3.56, 36, 144, .015, G); }, { shell: true });
   P('cockpit', 'panel', 'Instrument panel', [4.15, 1.5, 0], b => { b.box(.25, .5, 1.7, 0, 0, 0, C.black); for (const z of [-.6, -.22, .22, .6]) b.box(.02, .3, .3, -.14, .04, z, '#4fb0a0'); });
   mirror(s => { P('cockpit', 'pseat', `Pilot seat, ${SIDE(s)}`, [3.2, .85, s * .5], b => seat(b));
     P('people', 'pilot', s > 0 ? 'Pilot in command' : 'Co-pilot', [3.2, .85, s * .5], b => person(b, '#5c6650', '#5c6650', '#d8d8cf', 0, 0, 0, true)); });
@@ -37,8 +41,9 @@ export function blackhawk(P) {
   mirror(s => P('power', 'fueltank', `Fuel cell, ${SIDE(s)}`, [-2.1, 1.35, s * .5], b => b.box(.9, 1.2, .9, 0, 0, 0, C.fuel).cyl(.12, .12, .1, 0, .65, 0, C.dark)));
   mirror(s => {
     P('power', 'turbine', `Turboshaft engine, ${SIDE(s)}`, [-.6, 3.05, s * .82], b => b.cyl(.24, .3, 1.2, 0, 0, 0, C.steel, 'x').cyl(.3, .22, .35, .7, 0, 0, C.dark, 'x').cyl(.2, .28, .5, -.8, 0, 0, C.bronze, 'x'), { enter: 'turboshaft', op: pose('Run engine', 'Stop engine', 1.5, (k, t, d) => d.p.y = k * .015 * Math.sin(t * 40)) });
-    P('power', 'cowl', `Engine cowling, ${SIDE(s)}`, [-.6, 3.05, s * .9], b => b.cyl(.46, .4, 2.5, 0, 0, 0, G, 'x', 16).cyl(.3, .34, .3, 1.3, 0, 0, C.black, 'x'), { shell: true, op: pose('Lift cowling', 'Close cowling', 2, (k, t, d) => { d.p.y = smooth(k) * 1.1; d.p.z = s * smooth(k) * 1; d.r.x = s * smooth(k) * .8; }) });
+    P('power', 'cowl', `Engine cowling, ${SIDE(s)}`, [-.6, 3.05, s * .9], b => b.geo(NACELLE().translate(.35, -3.02, 0), G).cyl(.21, .21, .08, 1.28, 0, 0, C.black, 'x', 20), { shell: true, op: pose('Lift cowling', 'Close cowling', 2, (k, t, d) => { d.p.y = smooth(k) * 1.1; d.p.z = s * smooth(k) * 1; d.r.x = s * smooth(k) * .8; }) });
   });
+  P('power', 'cowl', 'Rotor fairing', [-.6, 2.9, 0], b => b.geo(PYLON().translate(.6, -2.9, 0), G), { shell: true, op: pose('Lift fairing', 'Close fairing', 2, (k, t, d) => { d.p.y = smooth(k) * 2.2; d.p.x = -smooth(k) * 1.6; }) });
   P('power', 'gearbox', 'Main gearbox', [.4, 3, 0], b => b.cyl(.45, .62, .7, 0, 0, 0, C.steel, 'y', 16).box(.9, .3, 1.1, 0, -.35, 0, C.dark));
   P('power', 'tailshaft', 'Tail rotor driveshaft', [-5.4, 2.75, 0], b => { b.cyl(.06, .06, 10, 0, 0, 0, C.steel, 'x', 8); for (const x of [-4, -2, 0, 2, 4]) b.box(.12, .22, .22, x, -.05, 0, C.dark); }, { op: spin('x', 12, 'Turn shaft', 'Stop shaft') });
   P('rotors', 'mast', 'Rotor mast and swashplate', [.4, 3.65, 0], b => b.cyl(.13, .16, .9, 0, 0, 0, C.steel).cyl(.4, .4, .08, 0, .05, 0, C.dark, 'y', 18).cyl(.36, .36, .07, 0, .17, 0, C.bronze, 'y', 18));
@@ -49,13 +54,14 @@ export function blackhawk(P) {
   P('gear', 'tailgear', 'Tail wheel', [-7.3, .22, 0], b => { wheel(b, .22, .2); b.tube([0, 0, 0], [.4, 1.7, 0], .08, C.steel); });
 }
 
+const DRAGON = shell([[11, 2.2, .06, .06, 2], [10.8, 2.25, .5, .42, 2], [10, 2.45, 1.1, 1, 2.3], [8.6, 2.6, 1.42, 1.32, 3], [6, 2.62, 1.5, 1.38, 4], [-3, 2.62, 1.5, 1.38, 4], [-5.6, 2.9, 1.42, 1.15, 3.6], [-9, 3.5, .85, .6, 2.6], [-13.2, 3.85, .4, .35, 2.2], [-14, 3.9, .2, .2, 2]]);
 export function seadragon(P) {
-  P('body', 'nose', 'Cockpit nose', [9.2, 2.6, 0], b => b.sph(1.6, 0, 0, 0, GR, 1.1, .95, .95).box(.7, .7, 2.2, .9, .75, 0, C.glass, [0, 0, .5]).tube([.5, -.8, 1], [5.4, -.8, 1], .09, C.steel), { shell: true });
-  P('body', 'skin', 'Cargo cabin', [1.4, 2.6, 0], b => { b.box(14.4, 2.7, 2.9, 0, 0, 0, GR); for (let k = -3; k < 4; k++) mirror(s => b.cyl(.24, .24, .05, k * 1.7, .4, s * 1.47, C.glass, 'z')); }, { shell: true });
+  P('body', 'nose', 'Cockpit nose', [9.2, 2.6, 0], b => b.geo(DRAGON(8.4, 11).translate(-9.2, -2.6, 0), GR).geo(DRAGON(8.9, 10.15, 28, 86, .02).translate(-9.2, -2.6, 0), C.glass).geo(DRAGON(8.9, 10.15, 94, 152, .02).translate(-9.2, -2.6, 0), C.glass).tube([.5, -.8, 1], [5.4, -.8, 1], .09, C.steel), { shell: true });
+  P('body', 'skin', 'Cargo cabin', [1.4, 2.6, 0], b => { b.geo(DRAGON(-4.2, 8.4).translate(-1.4, -2.6, 0), GR).geo(shell([[4.6, 4.1, .1, .1, 2], [3.6, 4.2, 1.2, .5, 2.6], [0, 4.4, 1.3, .8, 2.8], [-3, 4.2, .9, .5, 2.6], [-6, 3.8, .2, .2, 2]])().translate(-1.4, -2.6, 0), GRD); for (let k = -3; k < 4; k++) mirror(s => b.cyl(.24, .24, .05, k * 1.7, .35, s * 1.49, C.glass, 'z')); }, { shell: true });
   P('body', 'floor', 'Cargo floor with roller tracks', [1.4, 1.25, 0], b => { b.box(14, .15, 2.6, 0, 0, 0, C.dark); for (const z of [-.8, 0, .8]) b.box(14, .06, .15, 0, .1, z, C.steel); });
   P('body', 'ramp', 'Rear loading ramp', [-5.8, 1.3, 0], b => b.box(3.4, .16, 2.4, -1.6, .55, 0, GRD, [0, 0, -.34]), { op: pose('Lower ramp', 'Raise ramp', 2, (k, t, d) => d.r.z = smooth(k) * .72) });
-  mirror(s => P('body', 'sponson', `Fuel sponson, ${SIDE(s)}`, [.6, 1.7, s * 2.5], b => b.sph(1.05, 0, 0, 0, GRD, 4, .85, .95), { shell: true }));
-  P('body', 'tailboom', 'Folding tail', [-9.6, 3.6, 0], b => b.side([[4, .4], [-3.6, .5], [-3.6, -.1], [4, -1.8]], -.8, .8, GR).side([[-2.6, .3], [-4.2, .3], [-5.6, 4], [-4.4, 4.2]], -.2, .2, GR).box(1.4, .14, 4.2, -4.4, 3.2, -2, GR), { op: pose('Fold tail', 'Unfold tail', 4, (k, t, d) => { d.r.y = smooth(k) * 1.35; d.p.z = -smooth(k) * 3; }) });
+  mirror(s => P('body', 'pod', `Fuel sponson, ${SIDE(s)}`, [.6, 1.7, s * 2.5], b => b.sph(1.05, 0, 0, 0, GRD, 4, .85, .95), { shell: true }));
+  P('body', 'tailboom', 'Folding tail', [-9.6, 3.6, 0], b => b.geo(DRAGON(-14, -4.2).translate(9.6, -3.6, 0), GR).side([[-2.6, .3], [-4.2, .3], [-5.6, 4], [-4.4, 4.2]], -.2, .2, GR).box(1.4, .14, 4.2, -4.4, 3.2, -2, GR), { op: pose('Fold tail', 'Unfold tail', 4, (k, t, d) => { d.r.y = smooth(k) * 1.35; d.p.z = -smooth(k) * 3; }) });
   [['port', -1.5, .5], ['centre', .55, .9], ['starboard', 1.5, .5]].forEach(([n, z, y]) => P('power', 'turbine', `Turboshaft engine, ${n}`, [2, 4.3 + y * .5, z], b => b.cyl(.45, .5, 2.6, 0, 0, 0, C.steel, 'x').cyl(.55, .45, .4, 1.5, 0, 0, C.dark, 'x').cyl(.35, .45, .6, -1.5, 0, 0, C.bronze, 'x'), { enter: 'turboshaft', op: pose('Run engine', 'Stop engine', 1.5, (k, t, d) => d.p.y = k * .02 * Math.sin(t * 40 + z)) }));
   P('power', 'gearbox', 'Main gearbox', [0, 4.6, 0], b => b.cyl(.7, 1, 1.2, 0, 0, 0, C.dark));
   P('rotors', 'mainrotor', 'Seven-blade main rotor', [0, 6, 0], b => { b.cyl(.6, .7, .7, 0, -.1, 0, C.dark); blade(b, 7, .5, 12.04, .74, GD); }, { op: spin('y', 14, 'Spin rotor', 'Stop rotor') });
@@ -67,15 +73,16 @@ export function seadragon(P) {
   P('people', 'crewchief', 'Aircrew', [4, 1.35, 0], b => mirror(s => person(b, '#5c6650', '#5c6650', '#d8d8cf', s, 0, s * .8)));
 }
 
+const TILT = shell([[8.5, 1.65, .05, .05, 2], [8.2, 1.7, .5, .42, 2], [7.4, 1.85, .95, .85, 2.3], [6, 2.02, 1.18, 1.1, 3], [-2.6, 2.05, 1.2, 1.1, 3.4], [-4.4, 2.35, 1.05, .85, 3], [-7.4, 3, .6, .42, 2.4], [-8.8, 3.25, .3, .2, 2]]);
 export function osprey(P) {
-  P('body', 'nose', 'Cockpit', [6.6, 2, 0], b => b.sph(1.25, 0, 0, 0, GR, 1.6, .95, .95).box(1.1, .6, 1.9, .5, .75, 0, C.glass, [0, 0, -.45]).tube([1.4, .2, .6], [3.4, .2, .6], .06, C.steel), { shell: true });
-  P('body', 'skin', 'Cabin', [1.4, 2, 0], b => { b.box(10.2, 2.1, 2.3, 0, 0, 0, GR); for (const x of [-3, -1, 1, 3]) mirror(s => b.cyl(.2, .2, .05, x, .35, s * 1.17, C.glass, 'z')); }, { shell: true });
+  P('body', 'nose', 'Cockpit', [6.6, 2, 0], b => b.geo(TILT(6, 8.5).translate(-6.6, -2, 0), GR).geo(TILT(6.3, 7.65, 30, 87, .02).translate(-6.6, -2, 0), C.glass).geo(TILT(6.3, 7.65, 93, 150, .02).translate(-6.6, -2, 0), C.glass).tube([1.4, .2, .6], [3.4, .2, .6], .06, C.steel), { shell: true });
+  P('body', 'skin', 'Cabin', [1.4, 2, 0], b => { b.geo(TILT(-3.2, 6).translate(-1.4, -2, 0), GR); for (const x of [-3, -1, 1, 3]) mirror(s => b.cyl(.2, .2, .05, x, .35, s * 1.17, C.glass, 'z')); }, { shell: true });
   P('cabin', 'troopseats', 'Side-facing seats', [1.4, 1.1, 0], b => { for (let k = -5; k < 6; k++) mirror(s => seat(b, k * .75, 0, s * .7, '#7a7050')); });
   P('body', 'ramp', 'Rear ramp', [-3.7, 1, 0], b => b.box(2.6, .14, 1.9, -1.2, .5, 0, GRD, [0, 0, -.4]), { op: pose('Lower ramp', 'Raise ramp', 2, (k, t, d) => d.r.z = smooth(k) * .72) });
-  P('body', 'tailboom', 'Tail', [-7, 2.9, 0], b => { b.side([[3.4, .25], [-1.6, .5], [-1.6, 0], [3.4, -1.4]], -.8, .8, GR).box(1.4, .14, 5.4, -1.3, .5, 0, GR); mirror(s => b.side([[-.4, -.2], [-1.8, -.2], [-2.2, 2.3], [-1.2, 2.3]], s * 2.7 - .08, s * 2.7 + .08, GR)); });
-  P('body', 'wing', 'Wing', [1, 3.35, 0], b => b.box(2.6, .4, 13.6, 0, 0, 0, GR), { op: pose('Rotate wing for storage', 'Unstow wing', 5, (k, t, d) => { d.r.y = smooth(k) * 1.5; }) });
+  P('body', 'tailboom', 'Tail', [-7, 2.9, 0], b => { b.geo(TILT(-8.8, -3.2).translate(7, -2.9, 0), GR).box(1.4, .14, 5.4, -1.3, .5, 0, GR); mirror(s => b.side([[-.4, -.2], [-1.8, -.2], [-2.2, 2.3], [-1.2, 2.3]], s * 2.7 - .08, s * 2.7 + .08, GR)); });
+  P('body', 'wing', 'Wing', [1, 3.35, 0], b => b.geo(wing(2.6, 2.5, 13.8, .42, 0), GR).sph(1, 0, 0, 0, GR, 1.9, .42, 1.2, 18), { op: pose('Rotate wing for storage', 'Unstow wing', 5, (k, t, d) => { d.r.y = smooth(k) * 1.5; }) });
   mirror(s => {
-    const n = P('power', 'nacelle', `Tilting engine pod, ${SIDE(s)}`, [1, 3.4, s * 7], b => b.sph(.75, 0, .5, 0, GRD, .95, 2.5, .8).cyl(.45, .6, .5, 0, -1.4, 0, C.dark), { op: pose('Tilt forward for flight', 'Tilt up for landing', 4, (k, t, d) => d.r.z = -smooth(k) * 1.5) });
+    const n = P('power', 'nacelle', `Tilting engine pod, ${SIDE(s)}`, [1, 3.4, s * 7], b => b.geo(shell([[2.4, 0, .4, .4, 2], [1.4, 0, .6, .62, 2.2], [0, .1, .72, .85, 2.6], [-1.2, .1, .6, .68, 2.4], [-1.9, 0, .42, .45, 2]])().rotateZ(Math.PI / 2), GRD).cyl(.4, .44, .3, 0, -1.95, 0, C.dark), { op: pose('Tilt forward for flight', 'Tilt up for landing', 4, (k, t, d) => d.r.z = -smooth(k) * 1.5) });
     P('rotors', 'proprotor', `Proprotor, ${SIDE(s)}`, [1, 5.9, s * 7], b => { b.sph(.45, 0, .1, 0, C.dark, 1, 1.3, 1); blade(b, 3, .3, 5.8, .75, GD, 'y', .25); }, { parent: n, op: spin('y', s * 16, 'Spin rotor', 'Stop rotor') });
     P('gear', 'maingear', `Main gear, ${SIDE(s)}`, [-1.2, .4, s * 1.7], b => { wheel(b, .4, .24, -.3, 0, 0); wheel(b, .4, .24, .3, 0, 0); b.tube([0, 0, 0], [0, 1, -s * .4], .1, C.steel).box(3, .8, .8, 0, 1.2, -s * .3, GRD); });
   });
@@ -84,16 +91,17 @@ export function osprey(P) {
   P('people', 'pilot', 'Two pilots', [6.2, 1.1, 0], b => mirror(s => person(b, '#5c6650', '#5c6650', '#d8d8cf', 0, 0, s * .5, true)));
 }
 
+const JET = shell([[9.1, 1.9, .03, .03, 2], [8.4, 1.93, .2, .2, 2], [6.6, 2.02, .5, .52, 2.1], [4.8, 2.12, .62, .68, 2.3], [3, 2.12, .8, .72, 2.6], [1, 2.08, 1.2, .72, 3.2], [-3, 2.02, 1.28, .66, 3.4], [-6, 1.98, 1.15, .56, 3], [-7.6, 1.96, .95, .42, 2.8]]);
 export function hornet(P) {
-  P('body', 'nose', 'Radar nose', [7.4, 2, 0], b => b.cyl(.05, .62, 3.2, 0, 0, 0, GR, 'x', 18), { shell: true });
-  P('body', 'skin', 'Fuselage', [0, 2, 0], b => b.sph(.95, 3.4, .05, 0, GR, 3, .8, .8).box(9, 1.1, 2.4, -2.6, -.1, 0, GR), { shell: true });
-  P('cockpit', 'canopy', 'Canopy', [4.2, 2.75, 0], b => b.sph(.62, 0, 0, 0, C.glass, 2.3, .85, .7), { op: pose('Open canopy', 'Close canopy', 2, (k, t, d) => { d.r.z = smooth(k) * .55; d.p.y = smooth(k) * .8; }) });
+  P('body', 'nose', 'Radar nose', [7.4, 2, 0], b => b.geo(JET(6.4, 9.1).translate(-7.4, -2, 0), GRD), { shell: true });
+  P('body', 'skin', 'Fuselage', [0, 2, 0], b => { b.geo(JET(-7.6, 6.4).translate(0, -2, 0), GR); mirror(s => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[5.4, .4], [3, 1.3], [1.6, 1.5], [1.6, .4]].map(q => new THREE.Vector2(q[0], s * q[1]))), bevel(.1)).rotateX(Math.PI / 2).translate(0, .22, 0), GR).box(.5, .8, .6, 1.9, -.3, s * 1.1, C.black, [0, 0, .3])); }, { shell: true });
+  P('cockpit', 'canopy', 'Canopy', [4.2, 2.75, 0], b => b.sph(.62, 0, 0, 0, C.glass, 2.4, .95, .78, 26), { op: pose('Open canopy', 'Close canopy', 2, (k, t, d) => { d.r.z = smooth(k) * .55; d.p.y = smooth(k) * .8; }) });
   P('people', 'pilot', 'Pilot', [4, 1.7, 0], b => person(b, '#5c6650', '#5c6650', '#d8d8cf', 0, 0, 0, true));
   mirror(s => {
-    P('body', 'wing', `Wing, ${SIDE(s)}`, [-1.2, 2.2, s * 1.2], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[3.4, 0], [.4, 3.6], [-1.9, 3.6], [-2.4, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .14, bevelEnabled: false }).rotateX(Math.PI / 2), GR));
-    P('body', 'foldwing', `Folding wing tip, ${SIDE(s)}`, [-1.2, 2.2, s * 4.8], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[.4, 0], [-.7, 2], [-2, 2], [-1.9, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .14, bevelEnabled: false }).rotateX(Math.PI / 2), GRD), { op: pose('Fold wing', 'Spread wing', 2, (k, t, d) => d.r.x = -s * smooth(k) * 1.7) });
-    P('body', 'fin', `Tail fin, ${SIDE(s)}`, [-6, 2.4, s * 1.1], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[1.3, 0], [-.6, 2.5], [-1.7, 2.5], [-1.4, 0]].map(q => new THREE.Vector2(...q))), { depth: .1, bevelEnabled: false }).rotateX(s * .35), GR));
-    P('body', 'stabilator', `Tailplane, ${SIDE(s)}`, [-7.4, 1.9, s * 1.2], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[1.3, 0], [-.6, 2.3], [-1.6, 2.3], [-1.3, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .1, bevelEnabled: false }).rotateX(Math.PI / 2), GR), { op: pose('Pitch', 'Level', 1, (k, t, d) => d.r.z = k * .3 * Math.sin(t * 1.5)) });
+    P('body', 'wing', `Wing, ${SIDE(s)}`, [-1.2, 2.2, s * 1.2], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[3.4, 0], [.4, 3.6], [-1.9, 3.6], [-2.4, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .14, bevelEnabled: true, bevelThickness: .04, bevelSize: .05, bevelOffset: -.05, bevelSegments: 2 }).rotateX(Math.PI / 2), GR));
+    P('body', 'foldwing', `Folding wing tip, ${SIDE(s)}`, [-1.2, 2.2, s * 4.8], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[.4, 0], [-.7, 2], [-2, 2], [-1.9, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .14, bevelEnabled: true, bevelThickness: .04, bevelSize: .05, bevelOffset: -.05, bevelSegments: 2 }).rotateX(Math.PI / 2), GRD), { op: pose('Fold wing', 'Spread wing', 2, (k, t, d) => d.r.x = -s * smooth(k) * 1.7) });
+    P('body', 'fin', `Tail fin, ${SIDE(s)}`, [-6, 2.4, s * 1.1], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[1.3, 0], [-.6, 2.5], [-1.7, 2.5], [-1.4, 0]].map(q => new THREE.Vector2(...q))), { depth: .1, bevelEnabled: true, bevelThickness: .04, bevelSize: .05, bevelOffset: -.05, bevelSegments: 2 }).rotateX(s * .35), GR));
+    P('body', 'stabilator', `Tailplane, ${SIDE(s)}`, [-7.4, 1.9, s * 1.2], b => b.geo(new THREE.ExtrudeGeometry(new THREE.Shape([[1.3, 0], [-.6, 2.3], [-1.6, 2.3], [-1.3, 0]].map(q => new THREE.Vector2(q[0], s * q[1]))), { depth: .1, bevelEnabled: true, bevelThickness: .04, bevelSize: .05, bevelOffset: -.05, bevelSegments: 2 }).rotateX(Math.PI / 2), GR), { op: pose('Pitch', 'Level', 1, (k, t, d) => d.r.z = k * .3 * Math.sin(t * 1.5)) });
     P('power', 'jet', `Jet engine, ${SIDE(s)}`, [-5.4, 1.95, s * .6], b => b.cyl(.48, .5, 4.4, .4, 0, 0, C.steel, 'x').cyl(.52, .36, .9, -2.2, 0, 0, C.dark, 'x'));
     P('gear', 'maingear', `Main gear, ${SIDE(s)}`, [-2.4, .38, s * 1.55], b => { wheel(b, .38, .28); b.tube([0, 0, -s * .15], [.2, 1.2, -s * .5], .1, C.white); });
   });
@@ -102,8 +110,8 @@ export function hornet(P) {
 }
 
 export function rhib(P) {
-  P('hull', 'keel', 'Rigid hull', [0, 0, 0], b => b.front([[-1.2, .7], [1.2, .7], [1.05, .1], [0, -.45], [-1.05, .1]], -5.2, 3, C.dark).side([[3, .7], [5.3, 1], [3, -.4]], -.6, .6, C.dark));
-  mirror(s => P('hull', 'tube', `Inflatable tube, ${SIDE(s)}`, [0, .85, s * 1.4], b => { b.cyl(.36, .36, 8.4, -1.1, 0, 0, C.rubber, 'x').sph(.36, -5.3, 0, 0, C.rubber).tube([3.1, 0, 0], [5.5, .35, -s * 1.35], .34, C.rubber, 12); for (let k = 0; k < 5; k++) b.cyl(.38, .38, .08, -4.4 + k * 1.7, 0, 0, C.dark, 'x'); }));
+  P('hull', 'keel', 'Rigid hull', [0, 0, 0], b => b.geo(BOAT(undefined, undefined, 180, 360).translate(0, -.12, 0), C.dark).box(.14, .8, 2.2, -5.15, .35, 0, C.dark));
+  mirror(s => P('hull', 'tube', `Inflatable tube, ${SIDE(s)}`, [0, .85, s * 1.4], b => { b.geo(collar(s, .36, 0).translate(0, 0, -s * 1.4), C.rubber).sph(.36, -5.4, 0, -s * .02, C.rubber).sph(.37, 5.58, .38, -s * 1.4, C.rubber); for (let k = 0; k < 5; k++) b.cyl(.38, .38, .08, -4.4 + k * 1.4, 0, -s * 0, C.dark, 'x', 16); }));
   P('hull', 'deck', 'Deck', [-1, .76, 0], b => b.box(8, .08, 2.1, 0, 0, 0, C.haze));
   P('helm', 'console', 'Steering console', [-.4, .8, 0], b => b.box(.7, 1.15, 1.2, 0, .58, 0, C.haze).box(.05, .5, 1.1, .3, 1.4, 0, C.glass, [0, 0, .3]).torus(.2, .025, -.42, 1, .3, C.black, 'x').box(.02, .24, .34, -.36, 1, -.25, '#4fb0a0'));
   for (let r = 0; r < 4; r++) P('helm', 'shockseat', `Shock-absorbing seats, row ${r + 1}`, [-1.3 - r * .85, .8, 0], b => mirror(s => b.cyl(.06, .06, .5, 0, .25, s * .45, C.steel).box(.45, .14, .4, 0, .55, s * .45, C.black).box(.08, .55, .4, -.22, .85, s * .45, C.black)), { op: pose('Bounce seats', 'Stop', 1, (k, t, d) => d.p.y = k * .09 * Math.abs(Math.sin(t * 5 + r))) });
