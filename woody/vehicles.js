@@ -8,17 +8,17 @@ const port = (s, a, b) => s > 0 ? [a, b] : [180 - b, 180 - a]; // same patch, mi
 
 const G = '#4c554b', GD = '#343b36', GR = '#8b969e', GRD = '#66727b';
 // tapered wing section spanning z, nose toward +x
-const wing = (c0, c1, span, t, sweep) => { const st = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1, c = c0 + (c1 - c0) * Math.abs(u); st.push([u * span / 2, 0, c / 2, t / 2 * (c / c0), 2.2, -Math.abs(u) * sweep]); } return shell(st)().rotateY(-Math.PI / 2); };
-const blade = (b, n, r0, r1, chord, color, axis = 'y', twist = .08) => {
+export const wing = (c0, c1, span, t, sweep) => { const st = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1, c = c0 + (c1 - c0) * Math.abs(u); st.push([u * span / 2, 0, c / 2, t / 2 * (c / c0), 2.2, -Math.abs(u) * sweep]); } return shell(st)().rotateY(-Math.PI / 2); };
+export const blade = (b, n, r0, r1, chord, color, axis = 'y', twist = .08) => {
   for (let k = 0; k < n; k++) {
     const g = new THREE.BoxGeometry(r1 - r0, .06, chord).rotateX(twist).translate((r0 + r1) / 2, 0, 0).rotateY(k * 2 * Math.PI / n + .4);
     if (axis === 'z') g.rotateX(Math.PI / 2); if (axis === 'x') g.rotateZ(Math.PI / 2);
     b.geo(g, color);
   }
 };
-const wheel = (b, r, w, x = 0, y = 0, z = 0) => b.cyl(r, r, w, x, y, z, C.black, 'z', 18).cyl(r * .5, r * .5, w + .03, x, y, z, C.steel, 'z', 12);
-const mirror = f => [-1, 1].forEach(s => f(s));
-const seat = (b, x = 0, y = 0, z = 0, c = '#5a5f52') => b.box(.5, .1, .48, x, y + .42, z, c).box(.1, .72, .48, x - .26, y + .8, z, c).box(.4, .38, .06, x, y + .2, z, C.dark);
+export const wheel = (b, r, w, x = 0, y = 0, z = 0) => b.cyl(r, r, w, x, y, z, C.black, 'z', 18).cyl(r * .5, r * .5, w + .03, x, y, z, C.steel, 'z', 12);
+export const mirror = f => [-1, 1].forEach(s => f(s));
+export const seat = (b, x = 0, y = 0, z = 0, c = '#5a5f52') => b.box(.5, .1, .48, x, y + .42, z, c).box(.1, .72, .48, x - .26, y + .8, z, c).box(.4, .38, .06, x, y + .2, z, C.dark);
 
 export function blackhawk(P) {
   P('body', 'nose', 'Nose and avionics bay', [4.35, 1.35, 0], b => b.geo(HAWK(4.62, 5.32).translate(-4.35, -1.35, 0), G).geo(HAWK(3.5, 4.62, 142, 398).translate(-4.35, -1.35, 0), G).sph(.2, .72, -.5, 0, C.black), { shell: true });
@@ -62,7 +62,7 @@ export function seadragon(P) {
   P('body', 'ramp', 'Rear loading ramp', [-5.8, 1.3, 0], b => b.box(3.4, .16, 2.4, -1.6, .55, 0, GRD, [0, 0, -.34]), { op: pose('Lower ramp', 'Raise ramp', 2, (k, t, d) => d.r.z = smooth(k) * .72) });
   mirror(s => P('body', 'pod', `Fuel sponson, ${SIDE(s)}`, [.6, 1.7, s * 2.5], b => b.sph(1.05, 0, 0, 0, GRD, 4, .85, .95), { shell: true }));
   P('body', 'tailboom', 'Folding tail', [-9.6, 3.6, 0], b => b.geo(DRAGON(-14, -4.2).translate(9.6, -3.6, 0), GR).side([[-2.6, .3], [-4.2, .3], [-5.6, 4], [-4.4, 4.2]], -.2, .2, GR).box(1.4, .14, 4.2, -4.4, 3.2, -2, GR), { op: pose('Fold tail', 'Unfold tail', 4, (k, t, d) => { d.r.y = smooth(k) * 1.35; d.p.z = -smooth(k) * 3; }) });
-  [['port', -1.5, .5], ['centre', .55, .9], ['starboard', 1.5, .5]].forEach(([n, z, y]) => P('power', 'turbine', `Turboshaft engine, ${n}`, [2, 4.3 + y * .5, z], b => b.cyl(.45, .5, 2.6, 0, 0, 0, C.steel, 'x').cyl(.55, .45, .4, 1.5, 0, 0, C.dark, 'x').cyl(.35, .45, .6, -1.5, 0, 0, C.bronze, 'x'), { enter: 'turboshaft', op: pose('Run engine', 'Stop engine', 1.5, (k, t, d) => d.p.y = k * .02 * Math.sin(t * 40 + z)) }));
+  [['port', -1.5, .5], ['center', .55, .9], ['starboard', 1.5, .5]].forEach(([n, z, y]) => P('power', 'turbine', `Turboshaft engine, ${n}`, [2, 4.3 + y * .5, z], b => b.cyl(.45, .5, 2.6, 0, 0, 0, C.steel, 'x').cyl(.55, .45, .4, 1.5, 0, 0, C.dark, 'x').cyl(.35, .45, .6, -1.5, 0, 0, C.bronze, 'x'), { enter: 'turboshaft', op: pose('Run engine', 'Stop engine', 1.5, (k, t, d) => d.p.y = k * .02 * Math.sin(t * 40 + z)) }));
   P('power', 'gearbox', 'Main gearbox', [0, 4.6, 0], b => b.cyl(.7, 1, 1.2, 0, 0, 0, C.dark));
   P('rotors', 'mainrotor', 'Seven-blade main rotor', [0, 6, 0], b => { b.cyl(.6, .7, .7, 0, -.1, 0, C.dark); blade(b, 7, .5, 12.04, .74, GD); }, { op: spin('y', 14, 'Spin rotor', 'Stop rotor') });
   P('rotors', 'tailrotor', 'Tail rotor', [-15, 7.4, .5], b => { b.cyl(.2, .2, .4, 0, 0, 0, C.steel, 'z'); blade(b, 4, .1, 3.05, .39, GD, 'z'); }, { op: spin('z', 20, 'Spin rotor', 'Stop rotor') });
@@ -86,7 +86,7 @@ export function osprey(P) {
     P('rotors', 'proprotor', `Proprotor, ${SIDE(s)}`, [1, 5.9, s * 7], b => { b.sph(.45, 0, .1, 0, C.dark, 1, 1.3, 1); blade(b, 3, .3, 5.8, .75, GD, 'y', .25); }, { parent: n, op: spin('y', s * 16, 'Spin rotor', 'Stop rotor') });
     P('gear', 'maingear', `Main gear, ${SIDE(s)}`, [-1.2, .4, s * 1.7], b => { wheel(b, .4, .24, -.3, 0, 0); wheel(b, .4, .24, .3, 0, 0); b.tube([0, 0, 0], [0, 1, -s * .4], .1, C.steel).box(3, .8, .8, 0, 1.2, -s * .3, GRD); });
   });
-  P('power', 'crossshaft', 'Cross-wing driveshaft', [1, 3.65, 0], b => b.cyl(.09, .09, 13.4, 0, 0, 0, C.bronze, 'z', 8), { op: spin('z', 12, 'Turn shaft', 'Stop shaft') });
+  P('power', 'crossshaft', 'Cross-wing driveshaft', [1, 3.36, 0], b => b.cyl(.09, .09, 13.4, 0, 0, 0, C.bronze, 'z', 8), { op: spin('z', 12, 'Turn shaft', 'Stop shaft') });
   P('gear', 'nosegear', 'Nose gear', [6.2, .32, 0], b => { mirror(s => wheel(b, .32, .18, 0, 0, s * .2)); b.tube([0, 0, 0], [0, .9, 0], .09, C.steel); });
   P('people', 'pilot', 'Two pilots', [6.2, 1.1, 0], b => mirror(s => person(b, '#5c6650', '#5c6650', '#d8d8cf', 0, 0, s * .5, true)));
 }
@@ -119,7 +119,7 @@ export function rhib(P) {
   P('people', 'boatcrew', 'Boat crew', [0, .8, 0], b => { person(b, C.orange, '#2c3a4d', C.black, -1.05, 0, -.45); person(b, C.orange, '#2c3a4d', C.black, 2, 0, .2); });
   mirror(s => P('power', 'diesel', `Diesel engine, ${SIDE(s)}`, [-4.3, 1.05, s * .5], b => { b.box(1.3, .6, .6, 0, 0, 0, C.green); for (let k = 0; k < 4; k++) b.cyl(.09, .09, .2, -.45 + k * .3, .38, 0, C.steel); }, { enter: 'diesel', op: pose('Run engine', 'Stop engine', 1, (k, t, d) => d.p.y = k * .015 * Math.sin(t * 40)) }));
   P('power', 'enginecover', 'Engine cover', [-5, .82, 0], b => b.box(1.7, .85, 1.95, .75, .42, 0, C.haze), { shell: true, op: pose('Lift cover', 'Close cover', 2, (k, t, d) => d.r.z = smooth(k) * 1.2) });
-  mirror(s => P('power', 'drive', `Water jet, ${SIDE(s)}`, [-5.45, .15, s * .5], b => b.cyl(.26, .2, .7, 0, 0, 0, C.steel, 'x').cyl(.2, .24, .2, -.4, 0, 0, C.dark, 'x'), { op: pose('Steer', 'Centre', 1.5, (k, t, d) => d.r.y = k * .45 * Math.sin(t * 1.4)) }));
+  mirror(s => P('power', 'drive', `Water jet, ${SIDE(s)}`, [-5.45, .15, s * .5], b => b.cyl(.26, .2, .7, 0, 0, 0, C.steel, 'x').cyl(.2, .24, .2, -.4, 0, 0, C.dark, 'x'), { op: pose('Steer', 'Center', 1.5, (k, t, d) => d.r.y = k * .45 * Math.sin(t * 1.4)) }));
   P('helm', 'arch', 'Radar arch', [-3.6, .8, 0], b => { mirror(s => b.tube([0, 0, s * .98], [-.4, 2.3, s * .75], .06, C.light)); b.tube([-.4, 2.3, -.75], [-.4, 2.3, .75], .06, C.light).tube([-.4, 2.3, .6], [-.6, 4, .6], .02, C.white); });
   P('helm', 'smallradar', 'Small radar', [-4, 3.25, 0], b => b.cyl(.3, .3, .2, 0, 0, 0, C.white, 'y', 20), { op: spin('y', 3, 'Rotate radar', 'Stop radar') });
   P('hull', 'liftsling', 'Lifting sling', [-.6, 1, 0], b => { for (const x of [-3, 3]) mirror(s => b.tube([x, 0, s * .9], [0, 3.6, 0], .025, C.yellow)); b.torus(.16, .04, 0, 3.75, 0, C.steel); }, { op: pose('Take the weight', 'Slacken', 1, (k, t, d) => d.p.y = smooth(k) * .35) });

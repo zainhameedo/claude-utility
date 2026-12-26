@@ -49,3 +49,5 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}details p{max-wid
  .row{grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em}
  #stage{height:46vh}
 }
+#busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;padding:12px 20px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:17px;font-weight:600}
+#busy[hidden]{display:none}

@@ -242,7 +242,7 @@ export function buildShip() {
     });
     P('hull', 'rudder', `Rudder, ${SIDE(s)}`, [-116.5, -5.6, s * 8], b => {
       b.side([[1.3, 4], [-2.6, 4], [-2.2, -4.4], [1.1, -4.4]], -.42, .42, C.red); b.cyl(.35, .35, 3, 0, 4.6, 0, C.steel);
-    }, { op: pose('Swing rudder', 'Centre rudder', 2, (k, t, d) => d.r.y = k * .55 * Math.sin(t * .8)) });
+    }, { op: pose('Swing rudder', 'Center rudder', 2, (k, t, d) => d.r.y = k * .55 * Math.sin(t * .8)) });
     P('hull', 'draft', `Draft marks, ${SIDE(s)}`, [88, -2.5, s * (half(88, -2.5) + .1)], b => { for (let i = 0; i < 9; i++) b.box(i % 2 ? .6 : 1.1, .22, .12, 0, i - 3.6, 0, C.white); });
   }
 
@@ -268,7 +268,7 @@ export function buildShip() {
   for (const s of [-1, 1]) {
     P('power', 'switchboard', `Switchboard, ${SIDE(s)}`, [-80, 1.4, s * 13], b => { for (let k = 0; k < 7; k++) { b.box(1.3, 3, 1.4, -4.2 + k * 1.4, 0, 0, C.light); b.box(.9, 1, .1, -4.2 + k * 1.4, .6, -s * .74, C.glass); } });
     P('power', 'motor', `Propulsion motor, ${SIDE(s)}`, [-98.5, -5.6, s * 8], b => { b.cyl(2, 2, 4.4, 0, 0, 0, C.blue, 'x', 22).box(4.6, .5, 4, 0, -2.2, 0, C.dark).box(2.4, .9, 2, 0, 2.3, 0, C.steel); for (let k = -3; k < 4; k++) b.cyl(2.12, 2.12, .15, k * .6, 0, 0, C.dark, 'x', 22); },
-      { op: pose('Energise', 'Shut down', 1.5, (k, t, d) => d.p.y = k * .05 * Math.sin(t * 44)) });
+      { op: pose('Power up', 'Shut down', 1.5, (k, t, d) => d.p.y = k * .05 * Math.sin(t * 44)) });
     P('power', 'shaft', `Propeller shaft, ${SIDE(s)}`, [-106.6, -5.6, s * 8], b => { b.cyl(.34, .34, 11.6, 0, 0, 0, C.steel, 'x'); for (const x of [-3, 2]) b.cyl(.62, .62, .4, x, 0, 0, C.dark, 'x').box(.42, .3, 1.36, x, 0, 0, C.yellow); }, { op: spin('x', s * 5, 'Turn shaft', 'Stop shaft') });
     P('power', 'prop', `Propeller, ${SIDE(s)}`, [-113, -5.6, s * 8], b => {
       b.cyl(.55, .75, 1.7, 0, 0, 0, C.bronze, 'x').sph(.55, -.9, 0, 0, C.bronze);
