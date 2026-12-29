@@ -345,6 +345,5 @@ function start(s = {}) {
   if (s.tour >= 0 && TOUR[s.tour]) stop(s.tour); else if (s.explode) { setExplode(s.explode); home(0); }
   renderer.setAnimationLoop(frame);
 }
-const live = window.claude?.hot; live?.snapshot?.(() => ({ id, path, tour, explode }));
-if (live?.ready) live.ready(start); else start(live?.data ?? {});
+start({});
 window.explorer = { get state() { return { id, path, sel: sel?.name, sys, explode, tour, quiz, pieces: W.pieces.length, running: W.pieces.filter(p => p.to).length }; }, W: () => W, act, pick, look(mid, dir, r) { fly = null; controls.target.copy(mid); camera.position.copy(mid).addScaledVector(dir, r); controls.update(); }, camera, WORLDS, TEXT, step: tick };

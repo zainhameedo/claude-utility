@@ -1,5 +1,7 @@
 # Inside the Woody Williams
 
+Live at [zainhameedo.com/woody](https://zainhameedo.com/woody/).
+
 An interactive 3D explorer of USS Hershel "Woody" Williams (ESB-4) for people who know nothing about ships.
 
 - **Guided tour**: eleven stops and a five-question check.
@@ -13,7 +15,7 @@ An interactive 3D explorer of USS Hershel "Woody" Williams (ESB-4) for people wh
 
     python3 -m http.server
 
-Open `http://localhost:8000/woody/`. There is no build step. three.js 0.180.0 loads from jsDelivr.
+Open `http://localhost:8000/`. There is no build step. three.js 0.180.0 loads from jsDelivr.
 
 ## Files
 
