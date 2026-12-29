@@ -1,36 +1,52 @@
-# Inside the Woody Williams
+# US Navy Fleet Explorer
 
-Live at [zainhameedo.com/woody](https://zainhameedo.com/woody/).
+Take apart 3D models of US Navy ships, the aircraft that fly from them, and their engines. It runs in the browser, and it's made for people who know nothing about ships.
 
-An interactive 3D explorer of USS Hershel "Woody" Williams (ESB-4) for people who know nothing about ships.
+**[Open the explorer](https://zainhameedo.com/us-navy-fleet-explorer/)**
 
-- **Guided tour**: eleven stops and a five-question check.
-- **Every part responds**: click it to read what it does, move it, pull it out or view it alone.
-- **Levels**: US Navy, the ship, its vehicles, their engines. Aircraft on other ships open too. Click a selected vehicle again to open it. "Up one level" or Escape goes back.
-- **Take apart**: the slider separates the model, then lays every piece out on a tray.
-- **Fleet comparison**: nine ships at true relative length, each with its own detailed model.
-- **Navy aircraft**: fifteen types that fly from ships, side by side, each one openable.
+![Nine ships lined up at the same scale](docs/fleet.jpg)
 
-## Run
+## Why I made it
 
-    python3 -m http.server
+On December 24, 2026, passengers on a cruise ship [filmed a strange-looking Navy ship off Cuba](https://www.aljazeera.com/news/2026/12/26/us-warship-spotted-off-cuban-coast-as-fears-of-strike-grow), four days before the US struck military sites in Havana. It was USS Hershel "Woody" Williams, a floating base that began as an oil tanker design. I wanted to know what it was for, so I built a viewer for it.
 
-Open `http://localhost:8000/`. There is no build step. three.js 0.180.0 loads from jsDelivr.
+Then I wanted to see how Woody compared with the Navy's other ships, and after that what each of them carries.
 
-## Files
+## What you can do
 
-| File | Holds |
-|---|---|
-| `ship.js` | Ship geometry and shared drawing tools |
-| `vehicles.js` | Aircraft, boats, forklift and engines |
-| `aircraft.js` | The other Navy and Marine aircraft |
-| `warships.js` | Comparison ships, and the lighter copies used in the Navy line-up |
-| `words.js` | Descriptions for the comparison ships and aircraft |
-| `data.js` | Levels, remaining text, tour, quiz and sources |
-| `app.js` | Viewer |
+- **Compare ships.** Woody, seven other types of Navy ship and the cruise ship that spotted it, all at the same scale.
+- **Go inside.** Open a ship, then a helicopter on its deck, then that helicopter's engine.
+- **Take it apart.** A slider pulls any model into pieces and lays them out.
+- **Click any part** to read what it does, and move the ones that move.
+- **See the aircraft.** Fifteen types that fly from Navy ships, side by side.
+- **Take the tour.** Eleven stops around Woody, then a five-question quiz.
 
-To add a level, write a builder that takes `P(group, kind, name, position, draw, options)`, add it to `WORLDS` in `data.js`, and set `enter` on the part that opens it.
+![USS Hershel "Woody" Williams](docs/woody.jpg)
 
 ## Accuracy
 
-The outline follows a news photograph and published dimensions. Interior spaces, tanks, people and small fittings are illustrative. All geometry is original. The idea of a clickable, explodable model came from [model-x-studio](https://github.com/ashemag/model-x-studio); no code or assets from it are used.
+Lengths, speeds and crew sizes come from Navy fact files and other public sources, listed in the explorer under "How accurate is this?". Woody's outline follows a news photograph. Interiors, tanks, people and small fittings are illustrative, so none of this is a plan of a real ship.
+
+## Run it
+
+    python3 -m http.server
+
+Then open `http://localhost:8000/`. There is no build step. It uses [three.js](https://threejs.org), loaded from a CDN, and every model is drawn in code.
+
+| File in `src/` | What it holds |
+|---|---|
+| `app.js` | The viewer |
+| `data.js` | Levels, facts, tour, quiz and sources |
+| `words.js` | Descriptions of the other ships and the aircraft |
+| `ship.js` | Woody, and the shared drawing tools |
+| `warships.js` | The other ships |
+| `vehicles.js` | Woody's helicopters and boats, and the engines |
+| `aircraft.js` | The other aircraft |
+
+To add a level, write a builder that takes `P(group, kind, name, position, draw, options)`, add it to `WORLDS` in `data.js`, and set `enter` on the part that opens it.
+
+## Credit
+
+The idea of a clickable model you can pull apart came from [model-x-studio](https://github.com/ashemag/model-x-studio). No code or assets from it are used.
+
+MIT license.
