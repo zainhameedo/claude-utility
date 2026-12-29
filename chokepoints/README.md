@@ -1,5 +1,7 @@
 # Squeezed
 
+> **Deprecated copy.** This project now lives at [zainhameedo.com/squeezed](https://zainhameedo.com/squeezed/), with its code in [the site repo](https://github.com/zainhameedo/zainhameedo.github.io/tree/main/squeezed). Make changes there; this folder won't be updated.
+
 What happened to prices in 39 cases when a big supplier was cut off, 1973 to now. Open `index.html`; it is one self-contained file.
 
 - `episodes.csv` is the hand-coded part: event date, price series, supplier, source. Add a row to add a case.

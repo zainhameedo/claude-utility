@@ -1,5 +1,7 @@
 # Inside the Woody Williams
 
+> **Deprecated copy.** This project now lives at [zainhameedo.com/woody](https://zainhameedo.com/woody/), with its code in [the site repo](https://github.com/zainhameedo/zainhameedo.github.io/tree/main/woody). Make changes there; this folder won't be updated.
+
 An interactive 3D explorer of USS Hershel "Woody" Williams (ESB-4) for people who know nothing about ships.
 
 - **Guided tour**: eleven stops and a five-question check.
