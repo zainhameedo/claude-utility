@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Squeezed: what happened when supply got cut off</title>
 <style>
-:root{--page:#f9f9f9;--card:#fff;--ink:#191919;--dim:#666;--grid:#e7e7e7;--axis:#c2c2c2;--a:#257de0;--b:#f47230;--ghost:#c2c2c2;--band:#efefef}
+:root{--page:#fff;--card:#fff;--ink:#191919;--dim:#666;--grid:#e7e7e7;--axis:#c2c2c2;--a:#257de0;--b:#f47230;--ghost:#c2c2c2;--band:#efefef}
 @media(prefers-color-scheme:dark){:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--dim:#9c9c9c;--grid:#303030;--axis:#474747;--a:#338ced;--b:#e76624;--ghost:#5a5a5a;--band:#262626}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 "Libre Franklin",system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:36px 16px 60px}h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:23px;line-height:1.25;margin:52px 0 8px;text-wrap:balance}p{margin:0 0 14px;max-width:66ch}.dim,small{color:var(--dim)}small{font-size:14px;display:block;line-height:1.45}
 .card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;margin:16px 0}
@@ -19,7 +19,12 @@ select{font:inherit;font-size:16px;width:100%;padding:9px;border-radius:7px;bord
 th:first-child,td:first-child{text-align:left;white-space:normal;min-width:190px}th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:inherit}th[aria-sort] button{text-decoration:underline}
 a{color:inherit}li{margin-bottom:8px;max-width:66ch}
 #livetab td:first-child,#livetab th:first-child{min-width:110px}#livetab th{white-space:normal}.call{border-top:1px solid var(--grid);padding:14px 0}.call p{margin:0 0 4px}.call b{font-weight:650}
-</style></head><body><main>
+.home{display:inline-block;margin-bottom:28px;font-weight:600;text-decoration:none}
+@font-face{font-family:"Libre Franklin";src:url("libre-franklin-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="description" content="What happened to prices in 39 cases since 1973 when a big supplier was cut off."></head><body><main>
+<a class="home" href="../">Zain Hameed</a>
 <h1>Holding most of the supply doesn't tell you how bad the squeeze will be</h1>
 <p>Chokepoint maps show who controls what. This page records what happened to prices in <span id="n"></span> cases since 1973 when a big supplier was banned, bombed, frozen or struck.</p>
 <div class="stats" id="stats"></div>
@@ -72,6 +77,7 @@ a{color:inherit}li{margin-bottom:8px;max-width:66ch}
 <li>The share result rules out a strong link, not a modest one.</li>
 </ul>
 <small>Prices: World Bank Pink Sheet, 2 December 2026, deflated by US CPI (FRED). Shares: USDA PSD, Our World in Data (Energy Institute, FAO, USGS, BGS), USGS. Forecasts: World Bank Commodity Markets Outlook, 2018 to 2026. Each event has a source linked on its row. Some of those pages give the month but not the exact day; the results only depend on the month, and on whether the event came after the 20th. Hormuz status: <a href="https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints">EIA</a>.</small>
+<p style="margin-top:32px"><a href="https://github.com/zainhameedo/squeezed">Code and data</a></p>
 </main><div id="tip"></div>
 <script>
 const D=/*DATA*/null, $=i=>document.getElementById(i), E=D.episodes, S=D.stats, X=v=>v.toFixed(v<9.95?1:0)+'×', nat=e=>e.kind=='nature', col=e=>nat(e)?'var(--b)':'var(--a)';
