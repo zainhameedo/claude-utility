@@ -1,0 +1,65 @@
+{
+  "event": "Cuba strike",
+  "checked": "2026-12-29T18:30-05:00",
+  "roles": {
+    "f35a": "Carried out the strike",
+    "kc135": "Supported the strike",
+    "kc46": "Supported the strike",
+    "sentry": "Tracked in the air during the operation",
+    "rescue130": "Tracked nearby during the operation",
+    "f15e": "On guard after the strike",
+    "a10": "On guard after the strike",
+    "ship": "Seen near Cuba, not reported in the strike",
+    "blackhawk": "Seen aboard Woody, not reported in the strike",
+    "venom": "Seen aboard Woody, not reported in the strike"
+  },
+  "entries": [
+    {
+      "at": "2026-12-28T10:00-05:00",
+      "when": "Dec 28, morning ET",
+      "assets": ["f15e", "a10"],
+      "text": "Gen. Dan Caine, the top US military officer, said A-10s and F-15Es were overhead in case Cuba retaliated. Air & Space Forces Magazine reported that they stayed outside Cuban airspace.",
+      "sources": [["Defense News", "https://www.defensenews.com/pentagon/2026/12/28/us-prepared-for-retaliation-by-cuba-that-never-came/"], ["Air & Space Forces Magazine", "https://www.airandspaceforces.com/us-strikes-cuba-drone-site/"]]
+    },
+    {
+      "at": "2026-12-28T09:00-05:00",
+      "when": "Dec 28",
+      "assets": ["ship"],
+      "text": "A defense official told USNI News that no naval assets were used in the strike. Woody had been seen off Cuba four days earlier.",
+      "sources": [["USNI News", "https://news.usni.org/2026/12/28/u-s-f-35s-strike-cuban-drone-facilities-in-havana-officials-say"]]
+    },
+    {
+      "at": "2026-12-28T04:10-05:00",
+      "assets": ["rescue130"],
+      "text": "Flight data showed an HC-130J rescue aircraft circling northwest of Havana a little over two hours after the strike.",
+      "sources": [["Misbar", "https://www.misbar.com/en/editorial/2026/12/29/misbar-tracks-six-us-military-aircraft-near-cuba-following-us-strike-havana"], ["The War Zone", "https://www.twz.com/news-features/u-s-executes-unprecedented-strikes-on-cuba"]]
+    },
+    {
+      "at": "2026-12-28T01:57-05:00",
+      "assets": ["f35a"],
+      "text": "Bombs from four F-35As hit warehouses at a naval shipyard in Havana. The jets had released them nine minutes earlier, from outside Cuban airspace. President Trump said 32 were dropped and that the site held attack drones. Cuba's president said one person was injured and denied having offensive weapons.",
+      "sources": [["Defense News", "https://www.defensenews.com/pentagon/2026/12/28/us-prepared-for-retaliation-by-cuba-that-never-came/"], ["Air & Space Forces Magazine", "https://www.airandspaceforces.com/us-strikes-cuba-drone-site/"], ["The War Zone", "https://www.twz.com/news-features/u-s-executes-unprecedented-strikes-on-cuba"]]
+    },
+    {
+      "at": "2026-12-28T00:45-05:00",
+      "when": "Dec 28, before the strike",
+      "assets": ["sentry"],
+      "text": "Flight trackers and air traffic radio picked up an E-3 Sentry flying at the same time as the tankers. It was probably supporting the operation. Officials have not named it.",
+      "sources": [["The Aviationist", "https://theaviationist.com/2026/12/28/additional-details-emerge-about-u-s-strike-against-cuba/"], ["The War Zone", "https://www.twz.com/news-features/u-s-executes-unprecedented-strikes-on-cuba"]]
+    },
+    {
+      "at": "2026-12-27T15:00-05:00",
+      "when": "Dec 27, afternoon ET",
+      "assets": ["kc135", "kc46"],
+      "text": "KC-135 and KC-46 tankers were among the first aircraft to take off, along with intelligence aircraft that officials have not identified.",
+      "sources": [["Military Times", "https://militarytimes.com/news/your-military/2026/12/28/us-used-refueling-intelligence-fighter-aircraft-in-cuba-strikes"], ["Air & Space Forces Magazine", "https://www.airandspaceforces.com/us-strikes-cuba-drone-site/"]]
+    },
+    {
+      "at": "2026-12-24T12:00-05:00",
+      "when": "Dec 24",
+      "assets": ["ship", "blackhawk", "venom", "volendam"],
+      "text": "Passengers on the cruise ship Volendam filmed Woody off Cuba's north coast. The War Zone identified the helicopters on deck as Army special operations MH-60M Black Hawks and Marine UH-1Y Venoms.",
+      "sources": [["Al Jazeera", "https://www.aljazeera.com/news/2026/12/26/us-warship-spotted-off-cuban-coast-as-fears-of-strike-grow"], ["The War Zone", "https://www.twz.com/news-features/u-s-executes-unprecedented-strikes-on-cuba"]]
+    }
+  ]
+}

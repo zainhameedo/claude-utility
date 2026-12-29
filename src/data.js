@@ -3,7 +3,8 @@ import { buildShip, maker } from './ship.js';
 import * as V from './vehicles.js';
 import * as A from './aircraft.js';
 import { DETAIL, lite } from './warships.js';
-import { MORE, PLANES, EXTRA_SOURCES } from './words.js';
+import * as F from './airforce.js';
+import { MORE, PLANES, AIRFORCE, AIRFORCE_PARTS, EXTRA_SOURCES } from './words.js';
 
 const solo = f => () => { const m = maker(); f(m.P); return m.pieces; };
 // Put several builders side by side in one level; each one becomes a system of that level.
@@ -84,7 +85,7 @@ export const WORLDS = {
     note: 'Three types left the Navy and Marine Corps in 2026 and are not shown: the Harrier jump jet, the C-2 Greyhound cargo plane and the Fire Scout drone helicopter.'
   },
   blackhawk: { title: 'Black Hawk', sub: 'Troop and cargo helicopter', up: 'ship', ground: 1, view: [.72, .3, -.62], build: solo(V.blackhawk), systems: small(),
-    text: 'The Army\'s standard helicopter; the Navy flies a close cousin, the Seahawk. Reports on the Cuba sighting differ on which type was aboard. Two engines turn one large rotor for lift, and a small tail rotor stops the body spinning the other way.',
+    text: 'The Army\'s standard helicopter; the Navy flies a close cousin, the Seahawk. The four seen on Woody off Cuba were reported to be MH-60M Black Hawks from an Army special operations unit. Two engines turn one large rotor for lift, and a small tail rotor stops the body spinning the other way.',
     facts: [['Length', '65 ft, rotors turning'], ['Rotor', '54 ft across'], ['Top speed', '159 knots, 183 mph'], ['Carries', '4 crew and 11 seated troops'], ['Most it can weigh', '22,000 lb']] },
   seadragon: { title: 'MH-53E Sea Dragon', sub: 'Heavy minesweeping helicopter', up: 'aircraft', ground: 1, view: [.72, .32, -.62], build: solo(V.seadragon), systems: small(0, { mission: S('Mine hunting gear', 'The reason this helicopter exists.', -6) }),
     text: 'One of the largest helicopters in the West. It clears sea mines by towing equipment through the water from a safe height. Supporting it was the first job planned for sea bases like Woody.',
@@ -118,6 +119,17 @@ for (const [k, [title, sub, text, facts]] of Object.entries(PLANES)) WORLDS[k] =
 Object.assign(WORLDS.scaneagle.systems, { gear: S('Launch and recovery gear', 'How it flies without a runway.', -.4), rotors: S('Propeller', 'What pushes it.', 1.4), cockpit: S('Electronics', 'What flies it.', 1.2), power: S('Engine and fuel', 'What drives it.', .8), people: S('People', 'Who directs it.', .3), mission: S('Camera', 'The reason it flies.', 1) });
 Object.assign(WORLDS.stingray.systems, { cockpit: S('Computers and links', 'No cockpit. These do the flying.', 2.5), people: S('People', 'Who directs it, from the ship.', .5) });
 for (const k of ['f35c', 'jumpjet', 'growler', 'hornet', 'stingray']) if (WORLDS[k].systems.power) WORLDS[k].systems.power.text = 'What pushes it through the air.';
+
+// Aircraft reported in the December 2026 Cuba operation, small ones in front. News about them lives in updates.json.
+const STRIKE = [['f35a', F.f35a, 48, -36], ['a10', F.a10, 48, -14], ['f15e', F.f15e, 48, 8], ['rescue130', F.rescue130, 42, 40], ['sentry', F.sentry, -6, -62], ['kc135', F.kc135, -6, -8], ['kc46', F.kc46, -6, 48]].map(([k, f, x, z]) => [k, f, x, z, k]);
+WORLDS.cuba = {
+  title: 'Cuba strike', many: 1, sub: 'Aircraft reported in the December 2026 operation', up: 'navy', view: [.9, .46, -.2], ground: 1, build: lineup(STRIKE),
+  text: 'Early on December 28, 2026, the US struck a naval shipyard in Havana. These are the aircraft that officials named or flight trackers saw. They belong to the Air Force: a defense official said no Navy forces were used. Pick one to see what it did.',
+  systems: Object.fromEntries(STRIKE.map(([k]) => [k, S(AIRFORCE[k][0], AIRFORCE[k][2])]))
+};
+const FITTED = { f35a: 'Weapons and sensors', f15e: 'Weapons and sensors', a10: 'Weapons', kc135: 'Refueling gear', kc46: 'Refueling gear', sentry: 'Radar', rescue130: 'Search and refueling gear' };
+for (const [k, [title, sub, text, facts]] of Object.entries(AIRFORCE)) WORLDS[k] = { title, sub, text, facts, up: 'cuba', ground: 1, view: [.72, .34, -.62], build: solo(F[k]), systems: small(0, { mission: S(FITTED[k], 'What it carries to do its job.', 1.6) }) };
+for (const k of ['f35a', 'f15e', 'a10', 'kc135', 'kc46', 'sentry']) WORLDS[k].systems.power.text = 'What pushes it through the air.';
 
 /* What each kind of part is. A level's own entry wins over the shared one. */
 export const TEXT = {
@@ -167,6 +179,9 @@ export const TEXT = {
 };
 
 for (const k in MORE) TEXT.all[k] ??= MORE[k];
+for (const k in AIRFORCE_PARTS) TEXT.all[k] ??= AIRFORCE_PARTS[k];
+TEXT.rescue130 = { ramp: AIRFORCE_PARTS.ramp, turbine: 'A jet engine that turns the propeller. Open it to see how this family of engines works.' }; TEXT.kc135 = TEXT.kc46 = { pallet: AIRFORCE_PARTS.pallet };
+TEXT.f35a = { nozzle: 'Narrows and widens to get the most from the exhaust.', pilot: 'Flies alone, with key information shown inside the helmet.' };
 // Kinds whose shared wording was written for a vehicle, reworded for the detailed ships.
 for (const k in DETAIL) for (const w of ['pod', 'wing', 'intake', 'reactor', 'vls', 'prop', 'hawkeye', 'runway', 'viper', 'venom']) if (MORE[w]) (TEXT[k] ||= {})[w] ??= MORE[w];
 Object.assign(TEXT.ford, { gun: 'A heavy machine gun for small boats that get close.' });

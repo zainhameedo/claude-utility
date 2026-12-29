@@ -194,6 +194,16 @@ function compare(k) {
   return `<div class="cmp">${one('Length, feet', Math.round(c.m * 3.281), Math.round(w.m * 3.281), '')}${one('Speed, knots', c.kn, w.kn, '')}${one('Crew', c.crew, w.crew, '')}</div>${c.crewNote ? `<p class="from">Crew shown is ${esc(c.crewNote)}.</p>` : ''}`;
 }
 const btn = (act, label, cls = '') => `<button data-act="${act}"${cls ? ` class="${cls}"` : ''}>${esc(label)}</button>`;
+// News about each asset, kept in updates.json so that it can change without touching the code.
+let NEWS = { roles: {}, entries: [] };
+const newsFor = k => k === 'cuba' ? NEWS.entries : NEWS.entries.filter(e => e.assets.includes(k));
+const clockET = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const stamp = t => clockET.format(new Date(t)).replace(/ AM$/, ' a.m.').replace(/ PM$/, ' p.m.') + ' ET';
+const nameOf = k => k === 'ship' ? 'Woody' : WORLDS[k].title;
+function news(k) {
+  const l = newsFor(k); if (!l.length) return '';
+  return `<section class="news"><h3>${k === 'cuba' ? 'Updates' : esc(NEWS.event) + ' updates'}</h3>${NEWS.roles[k] ? `<p class="role">${esc(NEWS.roles[k])}</p>` : ''}<ol>${l.map(e => `<li><time datetime="${esc(e.at)}">${esc(e.when || stamp(e.at))}</time><p>${esc(e.text)}</p><p class="from">${e.sources.map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(', ')}</p>${k === 'cuba' ? `<div class="acts">${e.assets.filter(a => WORLDS[a]).map(a => btn('enter:' + a, nameOf(a))).join('')}</div>` : ''}</li>`).join('')}</ol>${k === 'cuba' ? `<p class="from">Last checked ${esc(stamp(NEWS.checked))}. From published reports only.</p>` : `<div class="acts">${btn('enter:cuba', 'All updates and aircraft')}</div>`}</section>`;
+}
 function info() {
   const d = W.def; let h;
   if (quiz) {
@@ -211,11 +221,12 @@ function info() {
   } else if (sys) {
     const s = d.systems[sys], list = W.sys[sys].list, e = list[0].enter, ops = list.filter(p => !p.op.generic);
     h = `<h2>${esc(s.name)}</h2>${id === 'navy' ? `<p class="from">${esc(CLASSES[sys].cls)}</p>` : ''}<p>${esc(s.text)}</p><div class="acts">${W.def.many && e ? btn('enter:' + e, 'Open ' + (e === 'ship' ? 'Woody' : WORLDS[e].title), 'go') : ''}${ops.length ? btn('runsys', ops.some(p => p.to) ? 'Stop' : 'Run it all') : ''}${btn('only', only ? 'Show everything' : 'Show only this')}${btn('zoom', 'Zoom to it')}${id === 'ship' && sys === 'air' ? btn('enter:blackhawk', 'Open Black Hawk', 'go') + btn('enter:aircraft', 'What else can land here?') + btn('enter:airwing', 'All Navy aircraft') : ''}${btn('clear', 'Back to overview')}</div>`;
+    if (d.many && e) h += news(e);
     if (id === 'navy') h += (CLASSES[sys].vs ? `<p>${esc(CLASSES[sys].vs)}</p>` : '') + compare(sys);
   } else {
-    h = `<h2>${id === 'ship' ? 'A floating base' : esc(d.title)}</h2><p>${esc(d.text)}</p>`;
+    h = `<h2>${id === 'ship' ? 'A floating base' : esc(d.title)}</h2><p>${esc(d.text)}</p>${news(id)}`;
     if (d.cls) h += `<p>${esc(CLASSES[d.cls].vs)}</p>${compare(d.cls)}${W.sys.air ? `<div class="acts">${btn('enter:airwing', 'All Navy aircraft')}</div>` : ''}<p class="from">Length, width and main equipment follow published figures. The layout inside is illustrative.</p>`; if (d.many && d.note) h += `<p>${esc(d.note)}</p>`;
-    if (id === 'navy') h += `<div class="acts">${btn('enter:airwing', 'See the aircraft too', 'go')}</div><h3>The whole fleet: 291 ships in May 2026</h3>${bars(FLEET)}<p class="from">Source: Congressional Budget Office. The total moves by a few ships as some join and others retire.</p>`;
+    if (id === 'navy') h += `<div class="acts">${btn('enter:airwing', 'See the aircraft too', 'go')}${btn('enter:cuba', 'Cuba strike updates')}</div><h3>The whole fleet: 291 ships in May 2026</h3>${bars(FLEET)}<p class="from">Source: Congressional Budget Office. The total moves by a few ships as some join and others retire.</p>`;
     if (d.facts) h += `<dl>${d.facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
     if (id === 'ship') h = h.replace('</p>', `</p><div class="acts">${btn('tour', 'Start the guided tour', 'go')}${btn('enter:aircraft', 'What can land here?')}${btn('up', 'Compare with other ships')}${btn('enter:airwing', 'All Navy aircraft')}</div>`) + `<p>${esc(d.note)}</p><details><summary>How accurate is this?</summary><p>The outline follows the news photograph and published dimensions. Engine rooms, tanks, people and small fittings are illustrative, drawn to show how a ship like this works. It is not a plan of the real ship.</p><p>${SOURCES.map(([n, u]) => `<a href="${u}">${esc(n)}</a>`).join(', ')}</p></details>`;
     else h += `<p class="from">Click any part to see what it does. ${W.pieces.some(p => p.enter) ? 'Click it again to open it, if it opens.' : ''}</p>`;
@@ -243,7 +254,7 @@ function draw() {
 let tags = [];
 function label() {
   const L = $('labels'); L.textContent = ''; tags = []; if (!names) return;
-  for (const [k, s] of Object.entries(W.sys)) { const e = document.createElement('span'); e.textContent = W.def.systems[k].name; L.append(e); tags.push({ e, k, s }); }
+  for (const [k, s] of Object.entries(W.sys)) { const e = document.createElement('span'); e.textContent = W.def.systems[k].name; if (id !== 'cuba' && W.def.many && newsFor(s.list[0].enter).length) e.className = 'live'; L.append(e); tags.push({ e, k, s }); }
 }
 function placeLabels() {
   const w = stage.clientWidth, h = stage.clientHeight, used = [];
@@ -346,4 +357,5 @@ function start(s = {}) {
   renderer.setAnimationLoop(frame);
 }
 start({});
+fetch('updates.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(n => { NEWS = n; NEWS.entries.sort((a, b) => new Date(b.at) - new Date(a.at)); info(); label(); }).catch(e => console.warn('No updates loaded', e));
 window.explorer = { get state() { return { id, path, sel: sel?.name, sys, explode, tour, quiz, pieces: W.pieces.length, running: W.pieces.filter(p => p.to).length }; }, W: () => W, act, pick, look(mid, dir, r) { fly = null; controls.target.copy(mid); camera.position.copy(mid).addScaledVector(dir, r); controls.update(); }, camera, WORLDS, TEXT, step: tick };

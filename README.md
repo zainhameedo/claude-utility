@@ -19,6 +19,7 @@ Then I wanted to see how Woody compared with the Navy's other ships, and after t
 - **Take it apart.** A slider pulls any model into pieces and lays them out.
 - **Click any part** to read what it does, and move the ones that move.
 - **See the aircraft.** Fifteen types that fly from Navy ships, side by side.
+- **Follow the Cuba strike.** The aircraft reported in the December 28, 2026 operation, with a timestamped thread of what each one did. [How it's updated](UPDATING.md).
 - **Take the tour.** Eleven stops around Woody, then a five-question quiz.
 
 ![USS Hershel "Woody" Williams](docs/woody.jpg)
@@ -41,7 +42,10 @@ Then open `http://localhost:8000/`. There is no build step. It uses [three.js](h
 | `ship.js` | Woody, and the shared drawing tools |
 | `warships.js` | The other ships |
 | `vehicles.js` | Woody's helicopters and boats, and the engines |
-| `aircraft.js` | The other aircraft |
+| `aircraft.js` | The other Navy and Marine aircraft |
+| `airforce.js` | The Air Force aircraft in the Cuba operation |
+
+The news thread is in `updates.json`. `node tools/check.mjs` validates it and opens every model in a browser.
 
 To add a level, write a builder that takes `P(group, kind, name, position, draw, options)`, add it to `WORLDS` in `data.js`, and set `enter` on the part that opens it.
 
