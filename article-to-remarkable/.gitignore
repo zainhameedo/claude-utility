@@ -1,0 +1,7 @@
+# Generated articles and anything holding the reMarkable login stay out of this public repo
+*.pdf
+*.epub
+*.rmapi
+.rmapi
+rmapi.conf
+out/
